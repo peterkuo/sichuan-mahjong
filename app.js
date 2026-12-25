@@ -1,0 +1,1546 @@
+/*
+ * Sichuan Bloody Battle Mahjong — Main Application Controller.
+ * Covers:
+ *   - 4 Play Modes: Solo vs AI, Pass & Play (anti-peek curtain covering Swap/Dingque/Play),
+ *     Online P2P (WebRTC / BroadcastChannel + Spectator), Curated Puzzles
+ *   - Interactive Swap-Three (same-suit 3 tiles) & Mandatory Dingque (void suit badges on every seat)
+ *   - Bloody Battle loop (winners settle & lock; continues until 3 win or wall=0)
+ *   - Real-time Wind & Rain kong payouts + Flower Pig / Max Wait / Tax Refund audit overlay
+ *   - Two-tap discard anti-misclick + river/meld matching-tile highlight + void tile warnings
+ *   - 27-Tile tracker matrix + "◎ Eval" (Swap-3, Dingque, discard shanten/ukeire/void-aware risk)
+ *   - Undo/Forward rule (instant vs AI; consent dialog vs human)
+ *   - 108-tile Mental Poker SRA proof badge + #ioDialog + Share QR SVG + 18 locales + fatal escape hatch
+ * MIT License (c) 2026 TaiOne.
+ */
+(() => {
+  'use strict';
+
+  const T = window.MahjongTiles;
+  const C = window.ScmjCore;
+  const AI = window.ScmjAI;
+  const MP = window.MentalPoker;
+  const P2P = window.ScmjP2P || null;
+
+  const STORAGE_KEY = 'sichuan-mahjong:state:v1';
+  const SCHEMA_VERSION = 1;
+  const RTL_LANGS = new Set(['ar']);
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || obj.schemaVersion !== SCHEMA_VERSION) return null;
+      return obj;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePrefs() {
+    try {
+      const payload = {
+        schemaVersion: SCHEMA_VERSION,
+        lang: prefs.lang,
+        felt: prefs.felt,
+        showIndex: prefs.showIndex,
+        aiLevel: prefs.aiLevel,
+        rules: state ? state.rules : prefs.rules,
+        scoresSolo: prefs.scoresSolo,
+        scoresMulti: prefs.scoresMulti
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch { /* ignore storage errors */ }
+  }
+
+  const saved = loadPrefs();
+  const prefs = {
+    lang: saved?.lang || 'auto',
+    felt: saved?.felt || 'pine',
+    showIndex: saved?.showIndex !== undefined ? Boolean(saved.showIndex) : true,
+    aiLevel: saved?.aiLevel >= 1 && saved?.aiLevel <= 6 ? Number(saved.aiLevel) : 3,
+    rules: C.normalizeRules(saved?.rules || C.DEFAULT_RULES),
+    scoresSolo: Array.isArray(saved?.scoresSolo) && saved.scoresSolo.length === 4 ? saved.scoresSolo : [0, 0, 0, 0],
+    scoresMulti: Array.isArray(saved?.scoresMulti) && saved.scoresMulti.length === 4 ? saved.scoresMulti : [0, 0, 0, 0]
+  };
+
+  let state = null;
+  let playMode = 'solo'; // 'solo' | 'local' | 'p2p'
+  let seatTypes = ['human', 'ai', 'ai', 'ai'];
+  let seatLevels = [3, 3, 3, 3];
+  let assistPolicy = 'off'; // 'off' | 'all' | 'seat0'
+  let evalEnabled = false;
+  let viewingSeat = 0;
+  let selectedTileUid = null;
+  let swapDraft = [];
+  let hintedTileUid = null;
+  let activeTab = 'table';
+  let activeSideTab = 'tracker';
+  let aiTimer = null;
+  let toastTimer = null;
+  let pendingUndoResolver = null;
+  let activeTransport = null;
+  let p2pRole = 'player';
+  let p2pRoomCode = null;
+  let p2pSeat = 0;
+  let p2pConnectedPeers = 0;
+  let currentRoundProof = null;
+
+  const $ = id => document.getElementById(id);
+
+  function getActiveLang() {
+    if (prefs.lang && prefs.lang !== 'auto' && messages[prefs.lang]) return prefs.lang;
+    return detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function t(key, vars) {
+    const lang = getActiveLang();
+    const dict = messages[lang] || messages.en;
+    let str = dict[key] !== undefined ? dict[key] : (messages.en[key] !== undefined ? messages.en[key] : key);
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+    }
+    return str;
+  }
+
+  function suitName(s) {
+    return t(s === 0 ? 'suitMan' : s === 1 ? 'suitPin' : 'suitSou');
+  }
+
+  function showToast(msg) {
+    const el = $('appToast');
+    if (!el) return;
+    el.textContent = msg;
+    try {
+      if (typeof el.showPopover === 'function') {
+        if (!el.matches(':popover-open')) el.showPopover();
+      } else {
+        el.hidden = false;
+      }
+    } catch {
+      el.hidden = false;
+    }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      try {
+        if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) el.hidePopover();
+        else el.hidden = true;
+      } catch {
+        el.hidden = true;
+      }
+    }, 1900);
+  }
+
+  function applyThemeAndIndex() {
+    document.documentElement.dataset.felt = prefs.felt || 'pine';
+    const fs = $('feltSelect'), hfs = $('helpFeltSelect');
+    if (fs) fs.value = prefs.felt;
+    if (hfs) hfs.value = prefs.felt;
+    const it = $('indexToggle'), hit = $('helpIndexToggle'), chip = $('tileIndexToggle');
+    if (it) it.checked = prefs.showIndex;
+    if (hit) hit.checked = prefs.showIndex;
+    if (chip) chip.setAttribute('aria-pressed', String(prefs.showIndex));
+  }
+
+  function applyLanguage() {
+    const lang = getActiveLang();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = RTL_LANGS.has(lang) ? 'rtl' : 'ltr';
+    document.title = t('appTitle');
+
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (!k) return;
+      if (k.startsWith('help') && k !== 'help') {
+        el.innerHTML = t(k).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      } else {
+        el.textContent = t(k);
+      }
+    });
+
+    const verEl = $('version');
+    if (verEl && typeof RELEASE === 'string') verEl.textContent = RELEASE + ' by TaiOne';
+
+    const fb = $('feedbackLink');
+    if (fb && typeof RELEASE === 'string') {
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&v=' +
+        encodeURIComponent(RELEASE) + '&lang=' + encodeURIComponent(lang));
+    }
+
+    const langSel = $('language');
+    if (langSel) {
+      if (langSel.options.length === 0) {
+        const autoOpt = document.createElement('option');
+        autoOpt.value = 'auto';
+        langSel.append(autoOpt);
+        for (const [code, dict] of Object.entries(messages)) {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = dict.name;
+          langSel.append(opt);
+        }
+      }
+      langSel.options[0].textContent = t('auto');
+      langSel.value = prefs.lang;
+    }
+
+    const lvSel = $('levelSelect');
+    if (lvSel) {
+      if (lvSel.options.length === 0) {
+        for (let lv = 1; lv <= 6; lv++) {
+          const opt = document.createElement('option');
+          opt.value = String(lv);
+          lvSel.append(opt);
+        }
+      }
+      for (let i = 0; i < 6; i++) lvSel.options[i].textContent = t('aiLevel', { n: i + 1 });
+      lvSel.value = String(prefs.aiLevel);
+    }
+
+    renderModeBadge();
+    renderAll();
+  }
+
+  function renderModeBadge() {
+    const b = $('modeBadge');
+    if (!b) return;
+    if (state && state.puzzleId) b.textContent = t('modePuzzle');
+    else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
+    else if (playMode === 'local') b.textContent = t('modeLocal');
+    else b.textContent = t('modeSolo');
+  }
+
+  function seatDisplayName(seat) {
+    if (playMode === 'p2p') {
+      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
+      if (seat === p2pSeat) return t('you');
+      return t('seatLabel', { n: seat + 1 });
+    }
+    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
+    return [t('you'), t('west'), t('north'), t('east')][seat];
+  }
+
+  function isHumanSeat(seat) {
+    if (playMode === 'p2p') return p2pRole !== 'spectator' && seat === p2pSeat;
+    if (playMode === 'local') return seatTypes[seat] === 'human';
+    return seat === 0;
+  }
+
+  function getActiveScores() {
+    return playMode === 'solo' ? prefs.scoresSolo : prefs.scoresMulti;
+  }
+
+  function isEvalAllowedForSeat(seat) {
+    if (playMode === 'solo') return true;
+    if (assistPolicy === 'all') return true;
+    if (assistPolicy === 'seat0' && seat === 0) return true;
+    return false;
+  }
+
+  function shortTileLabel(tIdx) {
+    const lang = getActiveLang();
+    if (lang === 'zh-TW' || lang === 'zh-CN' || lang === 'ja') return T.tileLabel(tIdx, true);
+    return T.tileCode(tIdx);
+  }
+
+  function clearAiTimer() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+  }
+
+  function startNewHand(opts) {
+    clearAiTimer();
+    const o = opts || {};
+    selectedTileUid = null;
+    swapDraft = [];
+    hintedTileUid = null;
+    currentRoundProof = null;
+
+    const rules = C.normalizeRules(o.rules || prefs.rules);
+    prefs.rules = rules;
+
+    let wall = o.wall || null;
+    let cryptoProof = null;
+    if (!wall && o.useCrypto) {
+      const mp = MP.runFullProtocol(['P0', 'P1', 'P2', 'P3'], { deckSize: 108, handSize: 13, dealerSeat: o.dealerSeat || 0 });
+      const proof = mp.buildProofBundle();
+      const verified = MP.verifyProofBundle(proof);
+      if (verified.ok) {
+        wall = verified.deckOrder;
+        currentRoundProof = proof;
+        cryptoProof = { verified: true, deckSize: 108, version: proof.version };
+      }
+    }
+
+    const baseScores = o.keepScores && state ? state.scores.slice() : [0, 0, 0, 0];
+    state = C.createNewHand({
+      rules,
+      dealerSeat: o.dealerSeat != null ? o.dealerSeat : 0,
+      handNumber: o.handNumber != null ? o.handNumber : 1,
+      scores: baseScores,
+      seed: o.seed,
+      wall,
+      cryptoProof
+    });
+
+    viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
+    if (playMode === 'local') {
+      const nextH = findNextLocalHumanActor();
+      if (nextH !== null) {
+        viewingSeat = nextH;
+        showPassCurtain(viewingSeat);
+      } else {
+        hidePassCurtain();
+      }
+    } else {
+      hidePassCurtain();
+    }
+
+    savePrefs();
+    renderModeBadge();
+    renderAll();
+    scheduleAiIfNeeded();
+  }
+
+  function showPassCurtain(seat) {
+    const c = $('passCurtain');
+    if (!c) return;
+    $('curtainTitle').textContent = t('passCurtainTitle', { name: seatDisplayName(seat) });
+    $('curtainDesc').textContent = t('passCurtainDesc');
+    c.hidden = false;
+  }
+
+  function hidePassCurtain() {
+    const c = $('passCurtain');
+    if (c) c.hidden = true;
+  }
+
+  function renderMeldHtml(m) {
+    const tiles = m.kind === 'ankan'
+      ? [0, 1, 2, 3].map((idx) => (idx === 1 || idx === 2)
+          ? T.renderTileSvg(m.tile, { isType: true, showIndex: prefs.showIndex, className: 'mj-tile-sm' })
+          : T.renderTileSvg(0, { faceDown: true, className: 'mj-tile-sm' }))
+      : m.uids.map(u => T.renderTileSvg(u, { showIndex: prefs.showIndex, className: 'mj-tile-sm' }));
+    return '<div class="meld-group" data-meld-type="' + m.tile + '">' + tiles.join('') + '</div>';
+  }
+
+  function swapDirLabel(dir) {
+    if (dir === 'ccw') return t('dirCcw');
+    if (dir === 'across') return t('dirAcross');
+    return t('dirCw');
+  }
+
+  function renderTable() {
+    if (!state) return;
+    const remWall = Math.max(0, state.wallEnd - state.wallStart);
+    const rules = state.rules;
+    const capTxt = rules.fanCap > 0 ? t('capTag', { n: rules.fanCap }) : t('capNone');
+    const swapTxt = rules.swapThree ? t('swapTag') : t('noSwapTag');
+    $('ruleTag').textContent = `108 · ${capTxt} · ${swapTxt} · ${rules.basePts}`;
+    $('wallMeta').textContent = `#${state.handNumber} · ${remWall}`;
+
+    const cb = $('cryptoBadge');
+    if (cb) {
+      if (state.cryptoProof && state.cryptoProof.verified) {
+        cb.hidden = false;
+        cb.textContent = t('cryptoVerified', { n: 108 });
+      } else {
+        cb.hidden = true;
+      }
+    }
+
+    $('compassPhase').textContent = state.phase === 'swap' ? t('phaseSwapShort')
+      : state.phase === 'dingque' ? t('phaseDingqueShort')
+      : t('phasePlayShort');
+    $('compassWall').textContent = String(remWall);
+    $('compassWon').textContent = `${state.winCount}/3`;
+
+    const tb = $('turnBanner');
+    if (state.phase === 'ended') {
+      tb.textContent = state.result?.type === 'draw' ? t('drawGame') : t('roundComplete');
+    } else if (state.phase === 'swap') {
+      tb.textContent = t('phaseSwapBanner', { dir: swapDirLabel(state.swapDirActual) });
+    } else if (state.phase === 'dingque') {
+      tb.textContent = t('phaseDingqueBanner');
+    } else if (state.turnPhase === 'claim') {
+      tb.textContent = t('waitingClaim');
+    } else if (state.currentTurn === viewingSeat && isHumanSeat(viewingSeat) && !state.players[viewingSeat].hasWon) {
+      tb.textContent = t('yourTurn');
+    } else {
+      tb.textContent = t('seatTurn', { name: seatDisplayName(state.currentTurn) });
+    }
+
+    const hlType = selectedTileUid !== null ? T.tileType(selectedTileUid) : -1;
+    const hideOtherVoids = state.phase === 'swap' || state.phase === 'dingque';
+
+    for (let rel = 0; rel < 4; rel++) {
+      const seat = (viewingSeat + rel) % 4;
+      const pl = state.players[seat];
+      const isTurn = state.phase === 'playing' && state.turnPhase === 'discard' && state.currentTurn === seat && !pl.hasWon;
+
+      const nameEl = $('seat' + rel + 'Name');
+      const roleEl = $('seat' + rel + 'Role');
+      const dealEl = $('seat' + rel + 'Dealer');
+      const voidEl = $('seat' + rel + 'Void');
+      const wonEl = $('seat' + rel + 'Won');
+      const scEl = $('seat' + rel + 'Score');
+
+      if (nameEl) nameEl.textContent = seatDisplayName(seat);
+      if (roleEl) roleEl.textContent = isHumanSeat(seat) ? t('human') : t('aiLevel', { n: seatLevels[seat] });
+      if (dealEl) {
+        dealEl.hidden = seat !== state.dealerSeat;
+        dealEl.textContent = t('dealerMark');
+      }
+      if (voidEl) {
+        const showVoid = pl.voidSuit >= 0 && (seat === viewingSeat || !hideOtherVoids);
+        voidEl.hidden = !showVoid;
+        if (showVoid) {
+          voidEl.className = 'void-badge suit-' + pl.voidSuit;
+          voidEl.textContent = t('voidMark', { suit: suitName(pl.voidSuit) });
+        }
+      }
+      if (wonEl) {
+        wonEl.hidden = !pl.hasWon;
+        if (pl.hasWon && pl.winResult) {
+          wonEl.textContent = t('wonMark', { n: pl.winOrder, fan: pl.winResult.cappedFan });
+        }
+      }
+      if (scEl) scEl.textContent = (state.scores[seat] >= 0 ? '+' : '') + state.scores[seat];
+
+      const seatBox = $('seat' + rel);
+      if (seatBox) {
+        seatBox.classList.toggle('active-turn', isTurn);
+        seatBox.classList.toggle('has-won', pl.hasWon);
+      }
+
+      const meldBox = rel === 0 ? $('selfMelds') : $('seat' + rel + 'Melds');
+      if (meldBox) meldBox.innerHTML = pl.melds.map(renderMeldHtml).join('');
+
+      if (rel > 0) {
+        const backs = $('seat' + rel + 'Backs');
+        if (backs) {
+          if (pl.hasWon) {
+            backs.innerHTML = pl.hand.slice(0, 6).map(u => '<span class="mj-tile-sm">' + T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>').join('');
+          } else {
+            backs.innerHTML = Array.from({ length: pl.hand.length }, () => T.renderMiniBackSvg()).join('');
+          }
+        }
+      }
+
+      const rEl = $('river' + rel);
+      if (rEl) {
+        rEl.innerHTML = pl.discards.map((d, idx) => {
+          const dt = T.tileType(d.uid);
+          const isLast = state.lastDiscard && state.lastDiscard.seat === seat && idx === pl.discards.length - 1 && !state.lastDiscard.isKakan;
+          const isHl = hlType >= 0 && dt === hlType;
+          const cls = ['river-tile'];
+          if (d.claimed) cls.push('claimed');
+          if (d.ronTile) cls.push('ron-tile');
+          if (isLast) cls.push('last-discard');
+          if (isHl) cls.push('highlight');
+          return '<div class="' + cls.join(' ') + '">' + T.renderTileSvg(d.uid, { showIndex: prefs.showIndex }) + '</div>';
+        }).join('');
+      }
+    }
+
+    const pb = $('puzzleBanner');
+    if (pb) {
+      if (state.puzzleId) {
+        const pz = C.PUZZLES.find(p => p.id === state.puzzleId);
+        pb.hidden = false;
+        $('puzzleTitle').textContent = pz ? t(pz.titleKey) : state.puzzleId;
+      } else {
+        pb.hidden = true;
+      }
+    }
+
+    renderSetupBars();
+    renderSelfHand();
+    renderActionsAndClaims();
+    renderRoundResult();
+  }
+
+  function renderSetupBars() {
+    const swapBar = $('swapBar');
+    const dqBar = $('dingqueBar');
+    const me = state.players[viewingSeat];
+    const inSwap = state.phase === 'swap' && isHumanSeat(viewingSeat) && !me.swapSelected;
+    const inDq = state.phase === 'dingque' && isHumanSeat(viewingSeat) && me.voidSuit < 0;
+
+    swapBar.hidden = !inSwap;
+    if (inSwap) {
+      $('swapInfo').textContent = t('swapPrompt', { count: swapDraft.length, dir: swapDirLabel(state.swapDirActual) });
+      $('swapConfirmBtn').disabled = !C.isValidSwapSelection(me.hand, swapDraft);
+    }
+
+    dqBar.hidden = !inDq;
+    if (inDq) {
+      const cnt = [0, 0, 0];
+      for (const u of me.hand) cnt[T.suitOfUid(u)]++;
+      const rec = AI.chooseDingqueSuit(me.hand, 6);
+      for (let s = 0; s < 3; s++) {
+        const b = $('dqBtn' + s);
+        b.textContent = `${t('voidMark', { suit: suitName(s) })} (${cnt[s]})${s === rec ? ' ★' : ''}`;
+        b.classList.toggle('recommended', s === rec);
+      }
+    }
+  }
+
+  function renderSelfHand() {
+    const container = $('playerHand');
+    if (!container || !state) return;
+    const pl = state.players[viewingSeat];
+    const hand = pl.hand.slice();
+    const isMyDiscard = state.phase === 'playing' && state.turnPhase === 'discard' &&
+      state.currentTurn === viewingSeat && isHumanSeat(viewingSeat) && !pl.hasWon;
+
+    let drawnUid = null;
+    if (isMyDiscard && state.lastDrawnUid != null && hand.includes(state.lastDrawnUid)) {
+      drawnUid = state.lastDrawnUid;
+      const idx = hand.indexOf(drawnUid);
+      hand.splice(idx, 1);
+      hand.push(drawnUid);
+    }
+
+    const isMobile = window.matchMedia('(max-width: 959px)').matches;
+    const showEval = evalEnabled && isEvalAllowedForSeat(viewingSeat);
+    let evalMap = null;
+    if (showEval && isMyDiscard) {
+      const pub = AI.makePublicView(state, viewingSeat);
+      const ev = AI.evaluateHand(pub, prefs.aiLevel);
+      evalMap = new Map(ev.candidates.map(c => [c.tileType, c]));
+    }
+
+    const inSwap = state.phase === 'swap' && isHumanSeat(viewingSeat) && !pl.swapSelected;
+    function buildBtn(uid, isDrawn) {
+      const tt = T.tileType(uid);
+      const isVoid = pl.voidSuit >= 0 && T.suitOfType(tt) === pl.voidSuit;
+      const cls = ['tile-btn'];
+      if (inSwap && swapDraft.includes(uid)) cls.push('swap-picked');
+      else if (uid === selectedTileUid) cls.push('selected');
+      if (uid === hintedTileUid) cls.push('hinted');
+      if (isDrawn) cls.push('drawn-gap');
+      if (isVoid) cls.push('void-tile');
+      let badge = '';
+      if (evalMap && evalMap.has(tt)) {
+        const info = evalMap.get(tt);
+        badge = '<span class="risk-dot ' + info.riskLevel + '" aria-hidden="true"></span>';
+      }
+      const aria = shortTileLabel(tt) + (isVoid ? ' (void)' : '');
+      return '<button type="button" class="' + cls.join(' ') + '" data-uid="' + uid + '" aria-label="' + aria + '">' +
+        T.renderTileSvg(uid, { showIndex: prefs.showIndex }) + badge + '</button>';
+    }
+
+    if (isMobile && hand.length > 8) {
+      const splitAt = Math.ceil((hand.length - (drawnUid !== null ? 1 : 0)) / 2);
+      const row1 = hand.slice(0, splitAt);
+      const row2 = hand.slice(splitAt);
+      container.innerHTML =
+        '<div class="hand-row">' + row1.map(u => buildBtn(u, false)).join('') + '</div>' +
+        '<div class="hand-row">' + row2.map(u => buildBtn(u, u === drawnUid)).join('') + '</div>';
+    } else {
+      container.innerHTML = '<div class="hand-row">' + hand.map(u => buildBtn(u, u === drawnUid)).join('') + '</div>';
+    }
+
+    container.querySelectorAll('.tile-btn').forEach(btn => {
+      btn.addEventListener('click', () => onTileClick(Number(btn.dataset.uid)));
+    });
+
+    const strip = $('tilePreviewStrip');
+    if (strip) {
+      if (inSwap) {
+        strip.textContent = t('swapTapHint', { count: swapDraft.length });
+      } else if (pl.hasWon) {
+        strip.textContent = t('alreadyWonWait');
+      } else if (selectedTileUid !== null) {
+        const tt = T.tileType(selectedTileUid);
+        let msg = shortTileLabel(tt) + ' · ' + t('tapAgainToDiscard');
+        if (evalMap && evalMap.has(tt)) {
+          const c = evalMap.get(tt);
+          const shStr = c.shanten <= -1 ? t('shantenWin') : c.shanten === 0 ? t('shantenTenpai') : t('shantenN', { n: c.shanten });
+          msg = `${shortTileLabel(tt)} · ${c.isVoid ? t('adviceVoid') : shStr} · +${c.ukeireCount} · ${riskLabel(c.riskLevel)}`;
+        }
+        strip.textContent = msg;
+      } else {
+        strip.textContent = '';
+      }
+    }
+  }
+
+  function onTileClick(uid) {
+    if (!state) return;
+    const me = state.players[viewingSeat];
+    // Handle Swap-Three selection (3 distinct tiles of SAME suit)
+    if (state.phase === 'swap' && isHumanSeat(viewingSeat) && !me.swapSelected) {
+      const idx = swapDraft.indexOf(uid);
+      if (idx >= 0) {
+        swapDraft.splice(idx, 1);
+      } else {
+        if (swapDraft.length > 0 && T.suitOfUid(swapDraft[0]) !== T.suitOfUid(uid)) {
+          swapDraft = [uid]; // switch suit smoothly
+          showToast(t('swapSuitSwitched'));
+        } else if (swapDraft.length < 3) {
+          swapDraft.push(uid);
+        } else {
+          showToast(t('swapMaxThree'));
+        }
+      }
+      renderTable();
+      return;
+    }
+
+    if (state.phase !== 'playing' || me.hasWon) return;
+    const isMyDiscard = state.turnPhase === 'discard' && state.currentTurn === viewingSeat && isHumanSeat(viewingSeat);
+    if (!isMyDiscard) {
+      selectedTileUid = selectedTileUid === uid ? null : uid;
+      renderTable();
+      return;
+    }
+    if (selectedTileUid === uid) performHumanDiscard(uid);
+    else { selectedTileUid = uid; renderTable(); }
+  }
+
+  function performHumanDiscard(uid) {
+    if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
+    if (state.puzzleId) {
+      const pz = C.PUZZLES.find(p => p.id === state.puzzleId);
+      const code = T.tileCode(T.tileType(uid));
+      if (pz && pz.bestDiscards.includes(code)) showToast(t('puzzleSolved'));
+      else showToast(t('puzzleTryAgain'));
+    }
+    try {
+      C.applyDiscard(state, viewingSeat, uid);
+      selectedTileUid = null;
+      hintedTileUid = null;
+      afterStateChange();
+      if (playMode === 'p2p' && activeTransport) {
+        activeTransport.broadcast({ type: 'action_discard', seat: viewingSeat, uid });
+      }
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  function renderActionsAndClaims() {
+    const me = state?.players[viewingSeat];
+    const canActSelf = Boolean(state && state.phase === 'playing' && state.turnPhase === 'discard' &&
+      state.currentTurn === viewingSeat && isHumanSeat(viewingSeat) && !me.hasWon);
+
+    $('discardBtn').disabled = !canActSelf || selectedTileUid === null;
+    $('clearSelBtn').disabled = selectedTileUid === null && swapDraft.length === 0;
+    $('hintBtn').disabled = (!canActSelf && state?.phase !== 'swap' && state?.phase !== 'dingque') || !isEvalAllowedForSeat(viewingSeat);
+
+    const selfActs = canActSelf ? C.getSelfActions(state, viewingSeat) : [];
+    const hasZimo = selfActs.some(a => a.type === 'zimo');
+    const kongAct = selfActs.find(a => a.type === 'ankan' || a.type === 'kakan');
+
+    $('zimoBtn').hidden = !hasZimo;
+    $('kongSelfBtn').hidden = !kongAct;
+    if (kongAct) $('kongSelfBtn').textContent = t('kong') + ' ' + shortTileLabel(kongAct.tileType);
+
+    // Claim bar: Hu / Kong / Pong / Pass (NO Chi in Sichuan!)
+    const cb = $('claimBar');
+    const hasPending = state && state.phase === 'playing' && state.turnPhase === 'claim' &&
+      state.pendingClaims[viewingSeat] && !state.claimDeclarations[viewingSeat] && isHumanSeat(viewingSeat);
+
+    if (!hasPending) {
+      cb.hidden = true;
+      cb.innerHTML = '';
+    } else {
+      cb.hidden = false;
+      const list = state.pendingClaims[viewingSeat];
+      const dt = T.tileType(state.lastDiscard.uid);
+      const btns = [];
+      if (list.some(c => c.type === 'hu')) {
+        const huInfo = list.find(c => c.type === 'hu');
+        btns.push('<button type="button" class="claim-btn hu" data-claim="hu">' + t('hu') + ' ' + shortTileLabel(dt) + ' (' + t('fanCount', { n: huInfo.fan }) + ')</button>');
+      }
+      if (list.some(c => c.type === 'kong')) {
+        btns.push('<button type="button" class="claim-btn kong" data-claim="kong">' + t('kong') + ' ' + shortTileLabel(dt) + '</button>');
+      }
+      if (list.some(c => c.type === 'pong')) {
+        btns.push('<button type="button" class="claim-btn pong" data-claim="pong">' + t('pong') + ' ' + shortTileLabel(dt) + '</button>');
+      }
+      btns.push('<button type="button" class="claim-btn" data-claim="pass">' + t('pass') + '</button>');
+      cb.innerHTML = btns.join('');
+      cb.querySelectorAll('.claim-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const kind = btn.dataset.claim;
+          const chosen = kind === 'pass' ? { type: 'pass' } : list.find(c => c.type === kind);
+          submitHumanClaim(chosen);
+        });
+      });
+    }
+
+    const canUndo = Boolean(state && state.undoStack && state.undoStack.length > 0);
+    const canRedo = Boolean(state && state.redoStack && state.redoStack.length > 0);
+    $('undoBtn').disabled = !canUndo;
+    $('redoBtn').disabled = !canRedo;
+    $('mUndoBtn').disabled = !canUndo;
+    $('mRedoBtn').disabled = !canRedo;
+  }
+
+  function submitHumanClaim(action) {
+    if (!state || state.turnPhase !== 'claim') return;
+    C.submitClaimDeclaration(state, viewingSeat, action);
+    if (playMode === 'p2p' && activeTransport) {
+      activeTransport.broadcast({ type: 'action_claim', seat: viewingSeat, action });
+    }
+    afterStateChange();
+  }
+
+  function renderSidePanels() {
+    if (!state) return;
+
+    const sbGrid = $('scoreboardGrid');
+    const persistentScores = getActiveScores();
+    sbGrid.innerHTML = [0, 1, 2, 3].map(s => {
+      const val = state.scores[s];
+      const cls = val > 0 ? 'pos' : val < 0 ? 'neg' : '';
+      return '<div class="sb-cell"><span class="sb-name">' + seatDisplayName(s) + '</span>' +
+        '<span class="sb-val ' + cls + '" dir="ltr">' + (val >= 0 ? '+' : '') + val + '</span></div>';
+    }).join('');
+    $('scoreScopeNote').textContent = (playMode === 'solo' ? t('scoreSolo') : t('scoreMulti')) +
+      ' · Total: ' + persistentScores.map(n => (n >= 0 ? '+' : '') + n).join(' / ');
+
+    // 27-Tile Tracker Matrix (萬 / 筒 / 條)
+    const pub = AI.makePublicView(state, viewingSeat);
+    const vis = AI.getVisibleCounts(pub);
+    const handCounts = C.countsFromUids(pub.myHand);
+    const myVoid = state.players[viewingSeat].voidSuit;
+    let totalRem = 0;
+    const rows = [[0, 8], [9, 17], [18, 26]];
+    $('tileMatrix').innerHTML = rows.map(([a, b], suitIdx) => {
+      const rowCls = suitIdx === myVoid ? 'tm-row void-suit-row' : 'tm-row';
+      const cells = [];
+      for (let tt = a; tt <= b; tt++) {
+        const rem = Math.max(0, 4 - vis[tt]);
+        totalRem += rem;
+        const cCls = ['tm-cell', rem === 0 ? 'rem-zero' : rem === 1 ? 'rem-low' : 'rem-full'];
+        if (handCounts[tt] > 0) cCls.push('in-hand');
+        cells.push('<div class="' + cCls.join(' ') + '"><span class="tm-lbl">' + shortTileLabel(tt) +
+          '</span><span class="tm-cnt">' + rem + '</span></div>');
+      }
+      return '<div class="' + rowCls + '">' + cells.join('') + '</div>';
+    }).join('');
+    $('trackerSummary').textContent = `${totalRem} / 108`;
+
+    const waitsEl = $('waitsSummary');
+    if (waitsEl) {
+      const pl = state.players[viewingSeat];
+      if (pl.hasWon) {
+        waitsEl.textContent = t('alreadyWonWait');
+      } else if (pl.voidSuit >= 0 && C.hasVoidTile(pl.hand, pl.voidSuit)) {
+        waitsEl.textContent = t('mustClearVoid', { suit: suitName(pl.voidSuit) });
+      } else if (pl.hand.length % 3 === 1 && pl.voidSuit >= 0) {
+        const waits = C.getWaitsForCounts(handCounts, pl.melds.length, pl.voidSuit);
+        waitsEl.textContent = waits.length > 0
+          ? t('waitsLabel') + ': ' + waits.map(w => `${shortTileLabel(w)}(${Math.max(0, 4 - vis[w])})`).join(' ')
+          : t('noWaits');
+      } else {
+        const sh = AI.calculateShanten(handCounts, pl.melds.length, pl.voidSuit);
+        waitsEl.textContent = sh <= -1 ? t('shantenWin') : sh === 0 ? t('shantenTenpai') : t('shantenN', { n: sh });
+      }
+    }
+
+    const logEl = $('moveLog');
+    if (logEl) {
+      logEl.innerHTML = state.log.slice(-80).map(ev => {
+        const who = ev.seat != null ? '<span class="log-seat">' + seatDisplayName(ev.seat) + '</span>' : '';
+        if (ev.type === 'deal') return '<li>#' + ev.handNumber + ' · ' + seatDisplayName(ev.dealerSeat) + ' ' + t('dealerMark') + '</li>';
+        if (ev.type === 'swap_done') return '<li>⇄ ' + swapDirLabel(ev.dir) + '</li>';
+        if (ev.type === 'dingque_done') return '<li>◎ ' + ev.suits.map((su, idx) => seatDisplayName(idx) + ':' + suitName(su)).join(' ') + '</li>';
+        if (ev.type === 'draw') return '<li>' + who + '↗</li>';
+        if (ev.type === 'discard') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + '</li>';
+        if (ev.type === 'pong') return '<li>' + who + t('pong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
+        if (ev.type === 'mingkong' || ev.type === 'ankan' || ev.type === 'kakan') {
+          return '<li>' + who + t('kong_' + ev.type) + ' ' + shortTileLabel(ev.tileType) + '</li>';
+        }
+        if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
+        if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
+        if (ev.type === 'draw_game') return '<li>' + t('drawGame') + '</li>';
+        return '<li>' + ev.type + '</li>';
+      }).join('');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    renderEvalPanel();
+  }
+
+  function riskLabel(level) {
+    if (level === 'safe') return t('riskSafe');
+    if (level === 'low') return t('riskLow');
+    if (level === 'mid') return t('riskMid');
+    return t('riskHigh');
+  }
+
+  function adviceLabel(adv) {
+    if (adv === 'shedVoid') return t('adviceVoid');
+    if (adv === 'push') return t('advicePush');
+    if (adv === 'fold') return t('adviceFold');
+    return t('adviceBal');
+  }
+
+  function renderEvalPanel() {
+    const allowed = isEvalAllowedForSeat(viewingSeat);
+    const active = evalEnabled && allowed;
+    $('evalToggleBtn').setAttribute('aria-pressed', String(active));
+    $('mEvalBtn').setAttribute('aria-pressed', String(active));
+    const pill = $('evalStatusTag');
+    pill.classList.toggle('on', active);
+    pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
+
+    const body = $('evalBody');
+    if (!active) {
+      body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
+      return;
+    }
+    const pl = state.players[viewingSeat];
+    if (state.phase === 'swap') {
+      const rec = AI.chooseSwapThree(pl.hand, 6);
+      body.innerHTML = '<div class="eval-summary"><span>' + t('phaseSwapShort') + '</span><span>' +
+        rec.map(u => shortTileLabel(T.tileType(u))).join(' ') + '</span></div>';
+      return;
+    }
+    if (state.phase === 'dingque') {
+      const rec = AI.chooseDingqueSuit(pl.hand, 6);
+      body.innerHTML = '<div class="eval-summary"><span>' + t('phaseDingqueShort') + '</span><span>' +
+        t('voidMark', { suit: suitName(rec) }) + '</span></div>';
+      return;
+    }
+    if (pl.hasWon) {
+      body.innerHTML = '<p class="eval-empty">' + t('alreadyWonWait') + '</p>';
+      return;
+    }
+
+    const pub = AI.makePublicView(state, viewingSeat);
+    if (pl.hand.length % 3 !== 2) {
+      const sh = AI.calculateShanten(C.countsFromUids(pl.hand), pl.melds.length, pl.voidSuit);
+      const vis = AI.getVisibleCounts(pub);
+      const waits = sh === 0 ? C.getWaitsForCounts(C.countsFromUids(pl.hand), pl.melds.length, pl.voidSuit) : [];
+      body.innerHTML = '<div class="eval-summary"><span>' +
+        (sh <= 0 ? t('shantenTenpai') : t('shantenN', { n: sh })) + '</span>' +
+        '<span>' + (waits.length ? waits.map(w => `${shortTileLabel(w)}(${Math.max(0, 4 - vis[w])})`).join(' ') : '') + '</span></div>';
+      return;
+    }
+
+    const ev = AI.evaluateHand(pub, prefs.aiLevel);
+    const shStr = ev.shanten <= -1 ? t('shantenWin') : ev.shanten === 0 ? t('shantenTenpai') : t('shantenN', { n: ev.shanten });
+    const rows = ev.candidates.slice(0, 8).map((c, idx) => {
+      const cSh = c.isVoid ? '缺' : c.shanten <= -1 ? t('shantenWin') : c.shanten === 0 ? t('shantenTenpai') : String(c.shanten);
+      return '<tr class="' + (idx === 0 ? 'top-pick' : '') + '">' +
+        '<td><button type="button" class="eval-pick-btn" data-eval-uid="' + c.sampleUid + '">' + shortTileLabel(c.tileType) + '</button></td>' +
+        '<td>' + cSh + '</td>' +
+        '<td>' + c.ukeireCount + ' (' + c.ukeireKinds + ')</td>' +
+        '<td><span class="risk-pill ' + c.riskLevel + '">' + riskLabel(c.riskLevel) + '</span></td>' +
+        '<td>' + adviceLabel(c.advice) + '</td></tr>';
+    }).join('');
+
+    body.innerHTML =
+      '<div class="eval-summary"><span>' + shStr + '</span><span>' + adviceLabel(ev.posture) + '</span></div>' +
+      '<table class="eval-table"><thead><tr><th>' + t('colTile') + '</th><th>' + t('colShanten') + '</th><th>' +
+      t('colUkeire') + '</th><th>' + t('colRisk') + '</th><th>' + t('colAdvice') + '</th></tr></thead><tbody>' +
+      rows + '</tbody></table>';
+
+    body.querySelectorAll('.eval-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedTileUid = Number(btn.dataset.evalUid);
+        setMobileTab('table');
+        renderTable();
+      });
+    });
+  }
+
+  function renderFanBox(we) {
+    const tags = we.items.map(it => {
+      const lbl = it.key === 'gen' ? t('fan_gen', { n: it.n || 1 }) : t('fan_' + it.key);
+      return '<span class="tai-tag">' + lbl + ' +' + it.fan + '</span>';
+    }).join('');
+    const winSource = we.type === 'zimo' ? t('zimo') : t('fromSeat', { name: seatDisplayName(we.fromSeat) });
+    return '<div class="tai-box"><strong>#' + we.order + ' ' + seatDisplayName(we.seat) + ' · ' + winSource + ' · ' +
+      t('fanCount', { n: we.cappedFan }) + (we.rawFan > we.cappedFan ? ' (' + t('cappedFrom', { n: we.rawFan }) + ')' : '') +
+      '</strong><div class="tai-tags">' + tags + '</div></div>';
+  }
+
+  function renderRoundResult() {
+    const ov = $('roundResult');
+    if (!state || state.phase !== 'ended' || !state.result) {
+      ov.hidden = true;
+      return;
+    }
+    ov.hidden = false;
+    const res = state.result;
+    $('resultHeadline').textContent = res.type === 'draw' ? t('drawGame') : t('roundComplete');
+    $('resultSub').textContent = t('winnersSummary', { count: res.winEvents.length, gangs: res.gangEvents.length });
+
+    const rc = $('resultCrypto');
+    if (currentRoundProof) {
+      const check = MP.verifyProofBundle(currentRoundProof);
+      rc.hidden = false;
+      rc.textContent = check.ok ? t('cryptoVerified', { n: 108 }) : t('cryptoFailed');
+    } else {
+      rc.hidden = true;
+    }
+
+    $('resultBreakdown').innerHTML = res.winEvents.map(renderFanBox).join('');
+
+    const aud = $('resultAudit');
+    if (res.drawAudit) {
+      const lines = [];
+      if (res.drawAudit.flowerPigs.length) {
+        lines.push(t('auditFlowerPig', { names: res.drawAudit.flowerPigs.map(seatDisplayName).join(', ') }));
+      }
+      if (res.drawAudit.tenpaiSeats.length) {
+        lines.push(t('auditTenpai', { names: res.drawAudit.tenpaiSeats.map(seatDisplayName).join(', ') }));
+      }
+      if (res.drawAudit.refunds.length) {
+        lines.push(t('auditRefund', { count: res.drawAudit.refunds.length }));
+      }
+      aud.hidden = lines.length === 0;
+      aud.innerHTML = lines.map(l => '<div>' + l + '</div>').join('');
+    } else {
+      aud.hidden = true;
+      aud.innerHTML = '';
+    }
+
+    $('resultScores').innerHTML = [0, 1, 2, 3].map(s => {
+      const d = res.deltas[s];
+      const cls = d > 0 ? 'pos' : d < 0 ? 'neg' : '';
+      return '<div class="res-sc-cell"><span>' + seatDisplayName(s) + '</span>' +
+        '<span class="res-sc-delta ' + cls + '" dir="ltr">' + (d >= 0 ? '+' : '') + d + '</span></div>';
+    }).join('');
+
+    $('showdownHands').innerHTML = [0, 1, 2, 3].map(s => {
+      const pl = state.players[s];
+      const meldsHtml = pl.melds.map(renderMeldHtml).join('');
+      const handHtml = pl.hand.map(u => '<span class="mj-tile-sm">' + T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>').join('');
+      const ronTileHtml = (pl.hasWon && pl.winResult && pl.winResult.type === 'ron')
+        ? '<span class="mj-tile-sm ron-win-tile">' + T.renderTileSvg(pl.winResult.winUid, { showIndex: prefs.showIndex }) + '</span>'
+        : '';
+      return '<div class="sd-row"><div class="sd-head">' + seatDisplayName(s) +
+        (pl.voidSuit >= 0 ? ' · ' + t('voidMark', { suit: suitName(pl.voidSuit) }) : '') +
+        (pl.hasWon ? ' · ' + t('wonMark', { n: pl.winOrder, fan: pl.winResult.cappedFan }) : '') +
+        '</div><div class="sd-tiles">' + meldsHtml + handHtml + ronTileHtml + '</div></div>';
+    }).join('');
+  }
+
+  function findNextLocalHumanActor() {
+    if (!state || state.phase === 'ended') return null;
+    if (state.phase === 'swap') {
+      for (let s = 0; s < 4; s++) if (isHumanSeat(s) && !state.players[s].swapSelected) return s;
+      return null;
+    }
+    if (state.phase === 'dingque') {
+      for (let s = 0; s < 4; s++) if (isHumanSeat(s) && state.players[s].voidSuit < 0) return s;
+      return null;
+    }
+    if (state.turnPhase === 'claim') {
+      const w = Object.keys(state.pendingClaims).map(Number).filter(s => !state.claimDeclarations[s] && isHumanSeat(s));
+      return w.length ? w[0] : null;
+    }
+    if (state.turnPhase === 'discard' && isHumanSeat(state.currentTurn) && !state.players[state.currentTurn].hasWon) {
+      return state.currentTurn;
+    }
+    return null;
+  }
+
+  function afterStateChange() {
+    if (state.phase === 'ended' && state.result && !state._scoreCommitted) {
+      state._scoreCommitted = true;
+      const bucket = playMode === 'solo' ? prefs.scoresSolo : prefs.scoresMulti;
+      for (let s = 0; s < 4; s++) bucket[s] += state.result.deltas[s];
+      savePrefs();
+    }
+
+    if (playMode === 'local' && state.phase !== 'ended') {
+      const nextH = findNextLocalHumanActor();
+      if (nextH !== null && nextH !== viewingSeat) {
+        viewingSeat = nextH;
+        selectedTileUid = null;
+        swapDraft = [];
+        showPassCurtain(viewingSeat);
+      }
+    }
+
+    renderAll();
+    scheduleAiIfNeeded();
+  }
+
+  function scheduleAiIfNeeded() {
+    clearAiTimer();
+    if (!state || state.phase === 'ended') return;
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) return;
+
+    if (state.phase === 'swap') {
+      const aiSeats = [0, 1, 2, 3].filter(s => !isHumanSeat(s) && !state.players[s].swapSelected);
+      if (aiSeats.length > 0 && aiSeats.length + [0, 1, 2, 3].filter(s => isHumanSeat(s)).length === 4) {
+        // Wait for human or auto-fill AI selections cleanly right away when human submits
+        aiTimer = setTimeout(() => {
+          for (const s of aiSeats) {
+            if (state.phase !== 'swap' || state.players[s].swapSelected) continue;
+            const pick = AI.chooseSwapThree(state.players[s].hand, seatLevels[s]);
+            C.submitSwapSelection(state, s, pick, { skipUndo: true });
+          }
+          renderAll();
+          if (state.phase !== 'swap') afterStateChange();
+        }, 120);
+      }
+      return;
+    }
+
+    if (state.phase === 'dingque') {
+      const aiSeats = [0, 1, 2, 3].filter(s => !isHumanSeat(s) && state.players[s].voidSuit < 0);
+      if (aiSeats.length > 0) {
+        aiTimer = setTimeout(() => {
+          for (const s of aiSeats) {
+            if (state.phase !== 'dingque' || state.players[s].voidSuit >= 0) continue;
+            const suit = AI.chooseDingqueSuit(state.players[s].hand, seatLevels[s]);
+            C.submitDingque(state, s, suit, { skipUndo: true });
+          }
+          renderAll();
+          if (state.phase !== 'dingque') afterStateChange();
+        }, 120);
+      }
+      return;
+    }
+
+    if (state.turnPhase === 'claim') {
+      const aiWaiters = Object.keys(state.pendingClaims).map(Number)
+        .filter(s => !state.claimDeclarations[s] && !isHumanSeat(s));
+      if (aiWaiters.length > 0) {
+        aiTimer = setTimeout(() => {
+          for (const s of aiWaiters) {
+            const pub = AI.makePublicView(state, s);
+            const chosen = AI.chooseClaim(pub, state.pendingClaims[s], seatLevels[s]);
+            C.submitClaimDeclaration(state, s, chosen, { skipUndo: true });
+            if (state.phase !== 'playing' || state.turnPhase !== 'claim') break;
+          }
+          afterStateChange();
+        }, 250);
+      }
+      return;
+    }
+
+    if (state.turnPhase === 'discard' && !isHumanSeat(state.currentTurn) && !state.players[state.currentTurn].hasWon) {
+      aiTimer = setTimeout(() => {
+        const s = state.currentTurn;
+        const pub = AI.makePublicView(state, s);
+        const selfActs = C.getSelfActions(state, s);
+        const choice = AI.chooseSelfAction(pub, selfActs, seatLevels[s]);
+        if (choice && choice.type === 'zimo') {
+          C.applySelfAction(state, s, { type: 'zimo' }, { skipUndo: true });
+        } else if (choice && (choice.type === 'ankan' || choice.type === 'kakan')) {
+          C.applySelfAction(state, s, choice, { skipUndo: true });
+        } else {
+          const uid = AI.pickDiscard(pub, seatLevels[s]);
+          C.applyDiscard(state, s, uid, { skipUndo: true });
+        }
+        afterStateChange();
+      }, 260);
+    }
+  }
+
+  function renderAll() {
+    renderTable();
+    renderSidePanels();
+  }
+
+  function setMobileTab(tab) {
+    activeTab = tab;
+    const ws = $('workspace');
+    if (ws) ws.dataset.tab = tab;
+    document.querySelectorAll('.mobile-tabs .tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tabTarget === tab);
+    });
+    if (tab !== 'table') setSideTab(tab);
+    renderSelfHand();
+  }
+
+  function setSideTab(tab) {
+    activeSideTab = tab;
+    const ps = $('paneSide');
+    if (ps) ps.dataset.sideTab = tab;
+    document.querySelectorAll('.side-tab-btn').forEach(btn => {
+      const on = btn.dataset.sideTarget === tab;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+  }
+
+  function handleUndo() {
+    if (!state || !state.undoStack.length) { showToast(t('undoEmpty')); return; }
+    if (playMode !== 'solo') {
+      const dlg = $('undoReqDialog');
+      $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatDisplayName(viewingSeat) });
+      pendingUndoResolver = () => {
+        const prev = C.undoState(state);
+        if (prev) { state = prev; selectedTileUid = null; swapDraft = []; showToast(t('undoAccepted')); renderAll(); }
+      };
+      dlg.showModal();
+      return;
+    }
+    const prev = C.undoState(state);
+    if (prev) { clearAiTimer(); state = prev; selectedTileUid = null; swapDraft = []; renderAll(); }
+  }
+
+  function handleRedo() {
+    if (!state || !state.redoStack.length) { showToast(t('redoEmpty')); return; }
+    const next = C.redoState(state);
+    if (next) { clearAiTimer(); state = next; selectedTileUid = null; swapDraft = []; renderAll(); }
+  }
+
+  function toggleEval() {
+    if (!isEvalAllowedForSeat(viewingSeat)) { showToast(t('evalLocked')); return; }
+    evalEnabled = !evalEnabled;
+    if (evalEnabled) {
+      setSideTab('eval');
+      if (window.matchMedia('(max-width: 959px)').matches) setMobileTab('eval');
+    }
+    renderAll();
+  }
+
+  function buildShareUrl() {
+    const base = location.protocol === 'file:'
+      ? 'https://peterkuo.github.io/sichuan-mahjong/'
+      : location.origin + location.pathname;
+    const lang = getActiveLang();
+    const params = ['rules=' + encodeURIComponent(C.encodeRules(state.rules))];
+    if (state.puzzleId) params.push('puzzle=' + encodeURIComponent(state.puzzleId));
+    if (p2pRoomCode && playMode === 'p2p') params.push('room=' + encodeURIComponent(p2pRoomCode));
+    return `${base}?lang=${encodeURIComponent(lang)}#${params.join('&')}`;
+  }
+
+  function openShareDialog() {
+    const url = buildShareUrl();
+    $('shareUrlInput').value = url;
+    $('shareDesc').textContent = t('shareDesc');
+    const qrBox = $('shareQrBox');
+    try { qrBox.innerHTML = QrEncode(url, 'L').toSvg({ pixelSize: 180, margin: 2 }); }
+    catch { qrBox.textContent = url; }
+    const nat = $('shareNativeBtn');
+    if (nat) nat.hidden = typeof navigator.share !== 'function';
+    $('shareDialog').showModal();
+  }
+
+  function openPuzzleDialog() {
+    const list = $('puzzleList');
+    list.innerHTML = C.PUZZLES.map(pz =>
+      '<div class="puzzle-item"><div class="puzzle-meta"><h4>' + t(pz.titleKey) + '</h4><p>' + t(pz.descKey) + '</p></div>' +
+      '<button type="button" class="act-btn primary" data-pz-id="' + pz.id + '">' + t('applyStart') + '</button></div>'
+    ).join('');
+    list.querySelectorAll('[data-pz-id]').forEach(btn => {
+      btn.addEventListener('click', () => { loadPuzzle(btn.dataset.pzId); $('puzzleDialog').close(); });
+    });
+    $('puzzleDialog').showModal();
+  }
+
+  function loadPuzzle(puzzleId) {
+    clearAiTimer();
+    playMode = 'solo';
+    seatTypes = ['human', 'ai', 'ai', 'ai'];
+    state = C.createPuzzleState(puzzleId, prefs.rules);
+    viewingSeat = 0;
+    selectedTileUid = null;
+    swapDraft = [];
+    hintedTileUid = null;
+    renderModeBadge();
+    renderAll();
+  }
+
+  function syncModeDialogFromState() {
+    const r = state ? state.rules : prefs.rules;
+    $('rFanCap').value = String(r.fanCap);
+    $('rZimoBonus').value = r.zimoBonus;
+    $('rSwapDir').value = r.swapDir;
+    $('rBasePts').value = String(r.basePts);
+    $('rSwapThree').checked = r.swapThree;
+    $('rMultiRon').checked = r.multiRon;
+    $('rGangTaxRefund').checked = r.gangTaxRefund;
+    $('assistPolicySelect').value = assistPolicy;
+    $('feltSelect').value = prefs.felt;
+    $('indexToggle').checked = prefs.showIndex;
+
+    document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === playMode));
+    const preset = C.detectPreset(r);
+    document.querySelectorAll('#presetSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
+    $('p2pLobbyBox').hidden = playMode !== 'p2p';
+    renderSeatConfigBox();
+  }
+
+  function renderSeatConfigBox() {
+    const box = $('seatConfigBox');
+    box.innerHTML = [0, 1, 2, 3].map(s =>
+      '<div class="seat-cfg-row"><span>' + t('seatLabel', { n: s + 1 }) + '</span>' +
+      '<select class="ctrl-select" data-seat-type="' + s + '">' +
+      '<option value="human"' + (seatTypes[s] === 'human' ? ' selected' : '') + '>' + t('human') + '</option>' +
+      '<option value="ai"' + (seatTypes[s] === 'ai' ? ' selected' : '') + '>' + t('ai') + '</option></select>' +
+      '<select class="ctrl-select" data-seat-lv="' + s + '">' +
+      [1, 2, 3, 4, 5, 6].map(lv => '<option value="' + lv + '"' + (seatLevels[s] === lv ? ' selected' : '') + '>Lv.' + lv + '</option>').join('') +
+      '</select></div>'
+    ).join('');
+  }
+
+  function readRulesFromDialog() {
+    return C.normalizeRules({
+      swapThree: $('rSwapThree').checked,
+      swapDir: $('rSwapDir').value,
+      multiRon: $('rMultiRon').checked,
+      fanCap: Number($('rFanCap').value),
+      zimoBonus: $('rZimoBonus').value,
+      gangTaxRefund: $('rGangTaxRefund').checked,
+      basePts: Number($('rBasePts').value)
+    });
+  }
+
+  function startP2P(opts) {
+    if (!P2P) { showToast(t('onlineOnly')); return; }
+    if (activeTransport) { activeTransport.close(); activeTransport = null; }
+    playMode = 'p2p';
+    p2pRole = opts.role || 'player';
+    p2pRoomCode = P2P.normalizeRoomCode(opts.roomCode) || P2P.genRoomCode();
+    p2pSeat = opts.isHost ? 0 : (opts.role === 'spectator' ? 0 : 1);
+    p2pConnectedPeers = 0;
+
+    const transport = new P2P.PeerTransport({
+      mode: opts.mode || $('p2pTransportSelect').value || 'webrtc',
+      roomCode: p2pRoomCode,
+      isHost: Boolean(opts.isHost),
+      role: p2pRole,
+      onStatus: (status, info) => {
+        const box = $('p2pRoomInfo');
+        box.hidden = false;
+        $('p2pLeaveRow').hidden = false;
+        box.textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers }) + ' · ' + status + (info ? ' (' + info + ')' : '');
+      },
+      onPeerJoin: (peerId, role) => {
+        p2pConnectedPeers++;
+        if (transport.isHost && state) {
+          const snapshot = role === 'spectator' ? makeSanitizedSnapshotForSpectator(state) : state;
+          transport.sendTo(peerId, { type: 'sync_state', state: snapshot, assignedSeat: role === 'spectator' ? 0 : 1 });
+        }
+        const box = $('p2pRoomInfo');
+        box.hidden = false;
+        box.textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers });
+      },
+      onPeerLeave: () => {
+        p2pConnectedPeers = Math.max(0, p2pConnectedPeers - 1);
+        $('p2pRoomInfo').textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers });
+      },
+      onMessage: msg => handleP2PMessage(msg)
+    });
+    activeTransport = transport;
+    transport.start();
+    if (opts.isHost) startNewHand({ rules: prefs.rules, useCrypto: true });
+    renderModeBadge();
+    renderAll();
+  }
+
+  function makeSanitizedSnapshotForSpectator(st) {
+    const copy = C.cloneState(st);
+    copy.wall = [];
+    copy.players.forEach(p => { p.hand = p.hand.map(() => -1); p.swapSelected = null; });
+    return copy;
+  }
+
+  function handleP2PMessage(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'sync_state' && msg.state) {
+      state = msg.state;
+      if (typeof msg.assignedSeat === 'number' && p2pRole !== 'spectator') p2pSeat = msg.assignedSeat;
+      viewingSeat = p2pSeat;
+      renderModeBadge();
+      renderAll();
+      return;
+    }
+    if (msg.type === 'action_discard' && state && msg.seat != null && msg.uid != null) {
+      try { C.applyDiscard(state, msg.seat, msg.uid, { skipUndo: true }); afterStateChange(); } catch { /* ignore */ }
+      return;
+    }
+    if (msg.type === 'action_claim' && state && msg.seat != null) {
+      try { C.submitClaimDeclaration(state, msg.seat, msg.action, { skipUndo: true }); afterStateChange(); } catch { /* ignore */ }
+    }
+  }
+
+  function wireEvents() {
+    $('language').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); applyLanguage(); });
+    $('levelSelect').addEventListener('change', e => {
+      const lv = Number(e.target.value);
+      prefs.aiLevel = lv; seatLevels = [lv, lv, lv, lv]; savePrefs(); renderAll();
+    });
+    $('shareBtn').addEventListener('click', openShareDialog);
+    $('resultShareBtn').addEventListener('click', openShareDialog);
+    $('help').addEventListener('click', () => $('helpDialog').showModal());
+
+    $('tileIndexToggle').addEventListener('click', () => {
+      prefs.showIndex = !prefs.showIndex; savePrefs(); applyThemeAndIndex(); renderAll();
+    });
+
+    $('swapRecBtn').addEventListener('click', () => {
+      if (!state || state.phase !== 'swap') return;
+      swapDraft = AI.chooseSwapThree(state.players[viewingSeat].hand, 6);
+      renderTable();
+    });
+    $('swapConfirmBtn').addEventListener('click', () => {
+      if (!state || state.phase !== 'swap') return;
+      try {
+        C.submitSwapSelection(state, viewingSeat, swapDraft);
+        swapDraft = [];
+        afterStateChange();
+      } catch (err) { showToast(err.message); }
+    });
+    for (let s = 0; s < 3; s++) {
+      $('dqBtn' + s).addEventListener('click', () => {
+        if (!state || state.phase !== 'dingque') return;
+        try {
+          C.submitDingque(state, viewingSeat, s);
+          afterStateChange();
+        } catch (err) { showToast(err.message); }
+      });
+    }
+
+    $('discardBtn').addEventListener('click', () => {
+      if (selectedTileUid === null) { showToast(t('selectFirst')); return; }
+      performHumanDiscard(selectedTileUid);
+    });
+    $('zimoBtn').addEventListener('click', () => {
+      C.applySelfAction(state, viewingSeat, { type: 'zimo' });
+      afterStateChange();
+    });
+    $('kongSelfBtn').addEventListener('click', () => {
+      const acts = C.getSelfActions(state, viewingSeat);
+      const kong = acts.find(a => a.type === 'ankan' || a.type === 'kakan');
+      if (kong) { C.applySelfAction(state, viewingSeat, kong); selectedTileUid = null; afterStateChange(); }
+    });
+    $('hintBtn').addEventListener('click', () => {
+      if (!state) return;
+      if (state.phase === 'swap') {
+        swapDraft = AI.chooseSwapThree(state.players[viewingSeat].hand, 6);
+        renderTable();
+        return;
+      }
+      if (state.phase === 'dingque') {
+        const rec = AI.chooseDingqueSuit(state.players[viewingSeat].hand, 6);
+        showToast(t('recommendSuitToast', { suit: suitName(rec) }));
+        return;
+      }
+      if (state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
+      const pub = AI.makePublicView(state, viewingSeat);
+      const rec = AI.pickDiscard(pub, 6);
+      if (rec != null) { hintedTileUid = rec; selectedTileUid = rec; renderTable(); }
+    });
+    $('puzzleHintBtn').addEventListener('click', () => {
+      const pz = state && state.puzzleId ? C.PUZZLES.find(p => p.id === state.puzzleId) : null;
+      if (pz) showToast(t('puzzleHintMsg', { tiles: pz.bestDiscards.join(' / ') }));
+    });
+    $('clearSelBtn').addEventListener('click', () => {
+      selectedTileUid = null; swapDraft = []; hintedTileUid = null; renderTable();
+    });
+
+    $('undoBtn').addEventListener('click', handleUndo);
+    $('redoBtn').addEventListener('click', handleRedo);
+    $('mUndoBtn').addEventListener('click', handleUndo);
+    $('mRedoBtn').addEventListener('click', handleRedo);
+    $('evalToggleBtn').addEventListener('click', toggleEval);
+    $('mEvalBtn').addEventListener('click', toggleEval);
+    $('newRoundBtn').addEventListener('click', () => startNewHand({ rules: prefs.rules }));
+    $('mNewBtn').addEventListener('click', () => startNewHand({ rules: prefs.rules }));
+    $('resultNextBtn').addEventListener('click', () => {
+      const r = state.result || {};
+      startNewHand({
+        rules: prefs.rules,
+        dealerSeat: r.nextDealerSeat != null ? r.nextDealerSeat : 0,
+        handNumber: r.nextHandNumber || 1,
+        keepScores: true
+      });
+    });
+    $('resultReplayBtn').addEventListener('click', () => {
+      $('roundResult').hidden = true;
+      setSideTab('record');
+      if (window.matchMedia('(max-width: 959px)').matches) setMobileTab('record');
+    });
+
+    $('modeBtn').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
+    $('mModeBtn').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
+
+    document.querySelectorAll('#modeSegRow .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        $('p2pLobbyBox').hidden = m !== 'p2p';
+      });
+    });
+
+    document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = C.RULE_PRESETS[btn.dataset.preset];
+        if (!p) return;
+        $('rFanCap').value = String(p.fanCap);
+        $('rZimoBonus').value = p.zimoBonus;
+        $('rSwapDir').value = p.swapDir;
+        $('rBasePts').value = String(p.basePts);
+        $('rSwapThree').checked = p.swapThree;
+        $('rMultiRon').checked = p.multiRon;
+        $('rGangTaxRefund').checked = p.gangTaxRefund;
+        document.querySelectorAll('#presetSegRow .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    $('applyModeBtn').addEventListener('click', () => {
+      const modeBtnActive = document.querySelector('#modeSegRow .seg-btn.active');
+      playMode = modeBtnActive ? modeBtnActive.dataset.mode : 'solo';
+      assistPolicy = $('assistPolicySelect').value;
+      prefs.felt = $('feltSelect').value;
+      prefs.showIndex = $('indexToggle').checked;
+      document.querySelectorAll('[data-seat-type]').forEach(sel => { seatTypes[Number(sel.dataset.seatType)] = sel.value; });
+      document.querySelectorAll('[data-seat-lv]').forEach(sel => { seatLevels[Number(sel.dataset.seatLv)] = Number(sel.value); });
+      if (playMode === 'solo') seatTypes = ['human', 'ai', 'ai', 'ai'];
+      const rules = readRulesFromDialog();
+      applyThemeAndIndex();
+      $('modeDialog').close();
+      startNewHand({ rules });
+    });
+
+    $('createRoomBtn').addEventListener('click', () => startP2P({ isHost: true, role: 'player' }));
+    $('joinRoomBtn').addEventListener('click', () => startP2P({ isHost: false, roomCode: $('joinRoomInput').value, role: 'player' }));
+    $('spectateBtn').addEventListener('click', () => startP2P({ isHost: false, roomCode: $('joinRoomInput').value, role: 'spectator' }));
+    $('leaveToAiBtn').addEventListener('click', () => {
+      if (activeTransport) activeTransport.leaveVoluntarily();
+      activeTransport = null; playMode = 'solo'; renderModeBadge(); scheduleAiIfNeeded();
+    });
+    $('disconnectBtn').addEventListener('click', () => {
+      if (activeTransport) activeTransport.close();
+      activeTransport = null; playMode = 'solo';
+      $('p2pRoomInfo').hidden = true; $('p2pLeaveRow').hidden = true; renderModeBadge();
+    });
+
+    $('resetScoreBtn').addEventListener('click', () => {
+      if (playMode === 'solo') prefs.scoresSolo = [0, 0, 0, 0];
+      else prefs.scoresMulti = [0, 0, 0, 0];
+      if (state) state.scores = [0, 0, 0, 0];
+      savePrefs(); showToast(t('scoresReset')); renderAll();
+    });
+
+    $('ioBtn').addEventListener('click', () => {
+      $('ioTextarea').value = state ? C.exportRecordText(state) : '';
+      $('ioStatus').textContent = ''; $('ioDialog').showModal();
+    });
+    $('ioCopyBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('ioTextarea').value); showToast(t('copied')); }
+      catch { $('ioTextarea').select(); }
+    });
+    $('ioDownloadBtn').addEventListener('click', () => {
+      const blob = new Blob([$('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.setAttribute('href', URL.createObjectURL(blob));
+      a.download = 'sichuan-mahjong-record.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.getAttribute('href')), 1500);
+    });
+    $('ioImportBtn').addEventListener('click', () => {
+      try {
+        const loaded = C.importRecordText($('ioTextarea').value);
+        clearAiTimer(); state = loaded; selectedTileUid = null; swapDraft = [];
+        $('ioStatus').textContent = t('ioLoaded'); renderAll(); $('ioDialog').close();
+      } catch (err) { $('ioStatus').textContent = t('ioError') + ' ' + err.message; }
+    });
+
+    $('puzzleBtn').addEventListener('click', openPuzzleDialog);
+    $('shareCopyLinkBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('shareUrlInput').value); showToast(t('copied')); }
+      catch { $('shareUrlInput').select(); }
+    });
+    $('shareCopyRecordBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(C.exportRecordText(state)); showToast(t('copied')); }
+      catch { showToast(t('ioError')); }
+    });
+    $('shareNativeBtn').addEventListener('click', async () => {
+      try { if (navigator.share) await navigator.share({ title: t('appTitle'), url: $('shareUrlInput').value }); } catch { /* cancel */ }
+    });
+
+    $('curtainRevealBtn').addEventListener('click', () => { hidePassCurtain(); renderAll(); });
+    $('undoAcceptBtn').addEventListener('click', () => {
+      $('undoReqDialog').close();
+      if (pendingUndoResolver) { pendingUndoResolver(); pendingUndoResolver = null; }
+    });
+    $('undoDeclineBtn').addEventListener('click', () => {
+      $('undoReqDialog').close(); pendingUndoResolver = null; showToast(t('undoDeclined'));
+    });
+
+    $('helpFeltSelect').addEventListener('change', e => { prefs.felt = e.target.value; savePrefs(); applyThemeAndIndex(); });
+    $('helpIndexToggle').addEventListener('change', e => { prefs.showIndex = e.target.checked; savePrefs(); applyThemeAndIndex(); renderAll(); });
+
+    document.querySelectorAll('.side-tab-btn').forEach(btn => btn.addEventListener('click', () => setSideTab(btn.dataset.sideTarget)));
+    document.querySelectorAll('.mobile-tabs .tab-btn').forEach(btn => btn.addEventListener('click', () => setMobileTab(btn.dataset.tabTarget)));
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => { const dlg = $(btn.dataset.close); if (dlg && dlg.open) dlg.close(); });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        const hd = $('helpDialog'); if (hd && !hd.open) hd.showModal();
+      }
+      if (e.key === 'Escape') document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    });
+
+    $('fatalResetBtn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+      $('fatalOverlay').hidden = true; startNewHand({ rules: C.DEFAULT_RULES });
+    });
+    $('fatalReloadBtn').addEventListener('click', () => {
+      $('fatalOverlay').hidden = true; startNewHand({ rules: prefs.rules });
+    });
+  }
+
+  function handleFatal(err) {
+    const ov = $('fatalOverlay'); if (!ov) return;
+    $('fatalMsg').textContent = err && err.message ? err.message : String(err);
+    ov.hidden = false;
+  }
+
+  window.addEventListener('error', e => handleFatal(e.error || e.message));
+  window.addEventListener('unhandledrejection', e => handleFatal(e.reason));
+
+  window.scmjCanReload = () => !state || state.phase === 'ended' || state.turnCount === 0;
+
+  // Controlled inspection API (no cheating hooks!)
+  window.ScmjApp = {
+    getState: () => ({
+      phase: state?.phase,
+      turnPhase: state?.turnPhase,
+      currentTurn: state?.currentTurn,
+      handCount: state?.players[viewingSeat]?.hand.length || 0,
+      voidSuit: state?.players[viewingSeat]?.voidSuit,
+      selected: selectedTileUid,
+      swapDraftLen: swapDraft.length,
+      winCount: state?.winCount || 0,
+      room: p2pRoomCode,
+      puzzleId: state?.puzzleId || null,
+      wallRemaining: state ? Math.max(0, state.wallEnd - state.wallStart) : 0,
+      undoDepth: state?.undoStack.length || 0,
+      redoDepth: state?.redoStack.length || 0
+    }),
+    loadPuzzle,
+    startLocalP2P: opts => startP2P(Object.assign({ mode: 'local' }, opts)),
+    setTab: setMobileTab
+  };
+
+  function parseInitialRoute() {
+    const sp = new URLSearchParams(location.search);
+    const qlang = sp.get('lang');
+    if (qlang && messages[qlang]) prefs.lang = qlang;
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (hash.has('rules')) prefs.rules = C.decodeRules(hash.get('rules'));
+    return { puzzle: hash.get('puzzle'), room: hash.get('room') };
+  }
+
+  function init() {
+    const route = parseInitialRoute();
+    applyThemeAndIndex();
+    wireEvents();
+    if (route.puzzle && C.PUZZLES.some(p => p.id === route.puzzle)) loadPuzzle(route.puzzle);
+    else startNewHand({ rules: prefs.rules });
+    applyLanguage();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();

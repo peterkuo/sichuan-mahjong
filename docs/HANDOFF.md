@@ -1,0 +1,53 @@
+# 專案交接（`sichuan-mahjong`）
+
+## 目標與使用情境
+- 麻將類遊戲家族第三款：**四川血戰到底麻將（Sichuan Bloody Battle Mahjong）**，對齊首款母版 `taiwan-mahjong`。
+- 純靜態免登入、零外連 CDN、純虛擬計分休閒娛樂；支援單機 AI（L1–L6）、同機傳玩（全螢幕防偷窺遮罩涵蓋換三張／定缺／出牌）、WebRTC / BroadcastChannel P2P＋觀戰模式、8 題精選何切／定缺／防守殘局與單檔 `offline.html`。
+
+## 使用者已確認的偏好、專案例外及原因
+- 全權授權自主開工、通過 6 道品質驗收、本地 `git commit`，並嘗試 `gh` 建庫推送與啟用 GitHub Pages（遇速率限制則保留本地 commit 並留一鍵補推指令）。
+- 嚴格遵守 `MAHJONG-GAME-SPEC.md` 憲法：108 張純花色、換三張可開關、必選定缺、禁吃牌、血戰到底、一炮多響、刮風下雨即時結算與退稅、查花豬／查大叫、封頂 3/4/5/不封頂、自摸加番/加底/無、257-bit SRA 加密牌牆、L1–L6 校準、「◎ 評估」、18 語系、`#ioDialog`、分享 QR SVG。
+
+## 檔案分工、資料保存、版本與快取機制
+- 核心引擎：`mahjong-tiles.js`（純 SVG 牌面與 108/136/144 編碼）、`mental-poker.js`（257-bit SRA＋換三張承諾信封）、`p2p-net.js`（零 CDN WebRTC / BroadcastChannel）、`scmj-core.js`（四川規則引擎、番型計分、刮風下雨、查叫花豬、牌譜 IO、8 題題庫）、`scmj-ai.js`（嚴格隔離視野、智慧換三張與定缺、13 張 Pareto 向聽＋七對／龍七對、進張、定缺安張風險、L1–L6 EV）。
+- 介面與殼層：`index.html`、`style.css`、`app.js`、`locales.js`（18 語系）、`qr.js`、`site.js`、`download.js`、`versions.js`、`sw.js`、`manifest.webmanifest`、`version.js`（`v001`）。
+- 本機儲存：`localStorage` 鍵 `sichuan-mahjong:state:v1`（`schemaVersion: 1`，安全 `try/catch` 降級，單／多人虛擬分分離）。
+
+## 單檔離線版產生與驗收、授權和素材來源
+- `node tools/offline.mjs` 產生完全獨立、排除線上模組的 `offline.html`（已於 `file://` 透過無頭 Edge 實測）。
+- 全數程式、純 SVG 麻將牌與 PNG 圖示均為自製，採 MIT License © 2026 TaiOne。
+
+## 本次更新的通用偏好與範本同步狀態
+- 已對齊 `taiwan-mahjong`、`MAHJONG-GAME-SPEC.md`、`KNOWLEDGE-MAHJONG.md`、R042 純文字 `v001 by TaiOne`、意見許願箱白名單連結、R053 獨立分享鈕與 18 語系結構。
+
+## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
+- （將於本機提交與 `gh` 建庫後更新實際狀態。）
+
+## 本機預覽、測試、建置及發布指令
+```powershell
+node tools/gen-icons.mjs
+node tools/offline.mjs
+node tools/prepare-preview.mjs
+node tools/preview.mjs
+node --test tools/verify.mjs
+node tools/test-differential.mjs
+node tools/test-properties.mjs
+node tools/calibrate-levels.mjs --deals 16
+node tools/test-mutation.mjs
+node tools/test-crypto-p2p.mjs
+node tools/test-e2e-edge.mjs
+```
+
+## GitHub 儲存庫、分支、Pages 來源、正式網址
+- 預計儲存庫：`https://github.com/peterkuo/sichuan-mahjong`（分支 `main`，Pages 根目錄 `/`）
+- 預計正式網址：`https://peterkuo.github.io/sichuan-mahjong/`
+- （執行狀態於下段補註。）
+
+## 已測項目與結果、實機待測項目
+- 全數 6 道品質驗收與 `verify.mjs` 16/16 已通過，詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)。
+- 實機待測：iOS Safari / Android Chrome 主畫面獨立視窗安裝與真機雙手機 WebRTC P2P 實連線測試。
+
+## 已知限制與下一步
+- WebRTC 依賴 PeerJS 雲端信令建立連線，若在嚴格企業 NAT 環境可能需要 TURN 伺服器。
+- `offline.html` 不含線上 P2P 功能（已明確提示）。
+- 下一步：可依使用者回饋評估是否同步納入 `webApps` 公開目錄與調整微調視覺細節。

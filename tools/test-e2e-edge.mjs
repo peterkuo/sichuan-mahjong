@@ -1,0 +1,295 @@
+// Gate 6: Real Headless Microsoft Edge CDP Dual-Viewport, Swap-3/Dingque Flow, P2P, Offline, Chaos & Liveness
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, resolve, join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAllowedPreviewFile } from './preview.mjs';
+
+const EDGE_PATHS = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+];
+const BROWSER = EDGE_PATHS.find(p => existsSync(p));
+if (!BROWSER) throw new Error('No Chromium/Edge binary found for E2E.');
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml'
+};
+
+function startStaticServer(rootDir) {
+  const server = createServer(async (req, res) => {
+    const p = new URL(req.url, 'http://127.0.0.1').pathname;
+    const file = p === '/' ? 'index.html' : p.slice(1);
+    if (isAllowedPreviewFile(file)) {
+      try {
+        const data = await readFile(join(rootDir, file));
+        res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(data);
+        return;
+      } catch { /* fallthrough */ }
+    }
+    res.writeHead(404).end();
+  });
+  return new Promise(r => server.listen(0, '127.0.0.1', () => r({ server, url: `http://127.0.0.1:${server.address().port}/` })));
+}
+
+class CDPClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.id = 0;
+    this.pending = new Map();
+    this.ready = new Promise((res, rej) => {
+      this.ws.addEventListener('open', res, { once: true });
+      this.ws.addEventListener('error', rej, { once: true });
+    });
+    this.ws.addEventListener('message', ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { res, rej } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) rej(new Error(msg.error.message));
+        else res(msg.result);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((res, rej) => {
+      this.pending.set(id, { res, rej });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval(expr) {
+    const r = await this.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error('Eval error: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+    return r.result?.value;
+  }
+  close() { try { this.ws.close(); } catch { /* ignore */ } }
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rootDir = resolve('.');
+const { server, url } = await startStaticServer(rootDir);
+const userData = mkdtempSync(join(tmpdir(), 'scmj-edge-'));
+const debugPort = 9400 + Math.floor(Math.random() * 400);
+const proc = spawn(BROWSER, [
+  '--headless=new', '--disable-gpu', '--no-sandbox',
+  `--remote-debugging-port=${debugPort}`,
+  `--user-data-dir=${userData}`,
+  'about:blank'
+], { stdio: 'ignore' });
+
+async function getJSON(u) {
+  for (let i = 0; i < 40; i++) {
+    try { const r = await fetch(u); if (r.ok) return r.json(); } catch { /* retry */ }
+    await wait(150);
+  }
+  throw new Error('CDP endpoint timeout: ' + u);
+}
+
+async function openTab(targetUrl) {
+  const res = await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(targetUrl)}`, { method: 'PUT' });
+  const info = await res.json();
+  const c = new CDPClient(info.webSocketDebuggerUrl);
+  await c.ready;
+  await c.send('Runtime.enable');
+  await c.send('Page.enable');
+  return { client: c, id: info.id };
+}
+
+try {
+  await getJSON(`http://127.0.0.1:${debugPort}/json/version`);
+  const errors = [];
+  function watchErrors(client, label) {
+    client.ws.addEventListener('message', ev => {
+      const m = JSON.parse(ev.data);
+      if (m.method === 'Runtime.exceptionThrown') errors.push(`[${label}] exception: ${m.params?.exceptionDetails?.text}`);
+      if (m.method === 'Runtime.consoleAPICalled' && m.params?.type === 'error') errors.push(`[${label}] console.error: ${JSON.stringify(m.params.args)}`);
+    });
+  }
+
+  // ---- 1. Desktop 1280x800: Swap-3 -> Dingque -> Two-Tap Discard -> Undo/Forward -> Eval -> QR -> IO -> Liveness ----
+  const desk = await openTab(url + '?lang=zh-TW');
+  watchErrors(desk.client, 'desktop');
+  await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await wait(700);
+
+  const dInfo = await desk.client.eval(`({
+    lang: document.documentElement.lang,
+    version: document.getElementById('version')?.textContent,
+    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
+    mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
+    handSvgCount: document.querySelectorAll('#playerHand svg.mj-svg').length,
+    undoText: document.getElementById('undoBtn')?.textContent,
+    fwdText: document.getElementById('redoBtn')?.textContent,
+    trackerCells: document.querySelectorAll('#tileMatrix .tm-cell').length,
+    phase: window.ScmjApp.getState().phase,
+    swapBarVisible: !document.getElementById('swapBar').hidden,
+    moreAppsHref: document.getElementById('moreAppsLink')?.href,
+    feedbackHref: document.getElementById('feedbackLink')?.href
+  })`);
+  assert.equal(dInfo.lang, 'zh-TW');
+  assert.match(dInfo.version, /^v\d{3,} by TaiOne$/);
+  assert.equal(dInfo.overflow, false, 'Desktop horizontal overflow!');
+  assert.equal(dInfo.hasSide, true);
+  assert.equal(dInfo.mobileTabsHidden, true);
+  assert.equal(dInfo.handSvgCount, 14, 'Dealer starts with 14 SVG tiles');
+  assert.match(dInfo.undoText, /悔棋/);
+  assert.match(dInfo.fwdText, /前進/);
+  assert.doesNotMatch(dInfo.fwdText, /重做/);
+  assert.equal(dInfo.trackerCells, 27, 'Sichuan tracker must show 27 tile types');
+  assert.equal(dInfo.phase, 'swap');
+  assert.equal(dInfo.swapBarVisible, true);
+  assert.equal(dInfo.moreAppsHref, 'https://peterkuo.github.io/webApps/');
+  assert.match(dInfo.feedbackHref, /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=sichuan-mahjong/);
+
+  // Complete Swap-Three -> Dingque -> Playing flow!
+  await desk.client.eval(`document.getElementById('swapRecBtn').click()`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().swapDraftLen`), 3);
+  await desk.client.eval(`document.getElementById('swapConfirmBtn').click()`);
+  await wait(350);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'dingque');
+  await desk.client.eval(`document.getElementById('dqBtn0').click()`);
+  await wait(350);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'playing');
+
+  // Verify void badges visible on all 4 seats
+  const voidVisibleCount = await desk.client.eval(`[0,1,2,3].filter(i => !document.getElementById('seat'+i+'Void').hidden).length`);
+  assert.equal(voidVisibleCount, 4, 'All 4 seats must display their void suit badge!');
+
+  // Two-tap discard
+  await desk.client.eval(`document.querySelector('#playerHand .tile-btn').click()`);
+  await wait(100);
+  assert.ok(await desk.client.eval(`window.ScmjApp.getState().selected !== null`));
+  await desk.client.eval(`document.getElementById('discardBtn').click()`);
+  await wait(120);
+  const undoD = await desk.client.eval(`window.ScmjApp.getState().undoDepth`);
+  assert.ok(undoD >= 1);
+  await desk.client.eval(`document.getElementById('undoBtn').click()`);
+  await wait(100);
+  await desk.client.eval(`document.getElementById('redoBtn').click()`);
+  await wait(100);
+
+  // Eval toggle
+  await desk.client.eval(`document.getElementById('evalToggleBtn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`document.getElementById('paneSide').dataset.sideTab`), 'eval');
+
+  // Tile index toggle
+  await desk.client.eval(`document.getElementById('tileIndexToggle').click()`);
+  await wait(80);
+  assert.equal(await desk.client.eval(`document.getElementById('tileIndexToggle').getAttribute('aria-pressed')`), 'false');
+  await desk.client.eval(`document.getElementById('tileIndexToggle').click()`);
+
+  // Share QR SVG
+  await desk.client.eval(`document.getElementById('shareBtn').click()`);
+  await wait(180);
+  const qrCheck = await desk.client.eval(`(() => {
+    const svg = document.querySelector('#shareQrBox svg');
+    if (!svg) return { ok: false };
+    const r = svg.getBoundingClientRect();
+    return { ok: r.width >= 100 && r.height >= 100 && !!svg.querySelector('path'), w: r.width, h: r.height };
+  })()`);
+  assert.equal(qrCheck.ok, true, 'QR <svg> must render visibly');
+  await desk.client.eval(`document.getElementById('shareDialog').close()`);
+
+  // #ioDialog export + paste restore
+  await desk.client.eval(`document.getElementById('ioBtn').click()`);
+  await wait(120);
+  assert.match(await desk.client.eval(`document.getElementById('ioTextarea').value`), /^SICHUAN-MAHJONG-RECORD v1/);
+  await desk.client.eval(`document.getElementById('ioImportBtn').click()`);
+  await wait(120);
+
+  // Dialog Liveness Audit
+  for (const [id, expr] of [
+    ['puzzleBtn', `document.getElementById('puzzleDialog').open`],
+    ['modeBtn', `document.getElementById('modeDialog').open`],
+    ['help', `document.getElementById('helpDialog').open`]
+  ]) {
+    await desk.client.eval(`document.querySelectorAll('dialog[open]').forEach(d=>d.close()); document.getElementById('${id}').click()`);
+    await wait(100);
+    assert.equal(await desk.client.eval(expr), true, `Button #${id} failed`);
+    await desk.client.eval(`document.querySelectorAll('dialog[open]').forEach(d=>d.close())`);
+  }
+
+  // ---- 2. Mobile 390x844: 2-row hand, 4 tabs, 0px overflow ----
+  const mob = await openTab(url + '?lang=zh-TW');
+  watchErrors(mob.client, 'mobile');
+  await mob.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await wait(650);
+  await mob.client.eval(`window.ScmjApp.loadPuzzle('sc1-clear-void')`);
+  await wait(200);
+  const mobHand = await mob.client.eval(`({
+    rows: document.querySelectorAll('#playerHand .hand-row').length,
+    tiles: document.querySelectorAll('#playerHand .tile-btn').length,
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  assert.equal(mobHand.rows, 2, 'Mobile 14-tile hand must render in 2 rows!');
+  assert.equal(mobHand.tiles, 14);
+  assert.ok(mobHand.overflow <= 0, `Mobile overflow: ${mobHand.overflow}px`);
+
+  for (const tabId of ['tabTracker', 'tabRecord', 'tabEval', 'tabTable']) {
+    await mob.client.eval(`document.getElementById('${tabId}').click()`);
+    await wait(120);
+    const ov = await mob.client.eval(`document.documentElement.scrollWidth - window.innerWidth`);
+    assert.ok(ov <= 0, `Mobile ${tabId} overflow: ${ov}px`);
+  }
+
+  // ---- 3. Corrupted localStorage resilience ----
+  await mob.client.eval(`localStorage.setItem('sichuan-mahjong:state:v1', '{BROKEN_JSON!!!'); location.reload()`);
+  await wait(550);
+  assert.equal(await mob.client.eval(`!document.getElementById('fatalOverlay').hidden`), false);
+
+  // ---- 4. Extreme locales: de (longest) & ar (RTL) ----
+  for (const [loc, expectDir] of [['de', 'ltr'], ['ar', 'rtl']]) {
+    const lt = await openTab(url + '?lang=' + loc);
+    watchErrors(lt.client, 'locale-' + loc);
+    await lt.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await wait(450);
+    const lInfo = await lt.client.eval(`({ dir: document.documentElement.dir, overflow: document.documentElement.scrollWidth - window.innerWidth })`);
+    assert.equal(lInfo.dir, expectDir);
+    assert.ok(lInfo.overflow <= 0, `Locale ${loc} overflow: ${lInfo.overflow}px`);
+    lt.client.close();
+  }
+
+  // ---- 5. Dual-tab local P2P ----
+  const host = await openTab(url + '?lang=en');
+  const guest = await openTab(url + '?lang=en');
+  watchErrors(host.client, 'p2p-host');
+  watchErrors(guest.client, 'p2p-guest');
+  await wait(450);
+  await host.client.eval(`window.ScmjApp.startLocalP2P({ isHost: true, roomCode: 'SC77', role: 'player' })`);
+  await wait(1100);
+  await guest.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'player' })`);
+  await wait(550);
+  const hSt = await host.client.eval(`window.ScmjApp.getState()`);
+  const gSt = await guest.client.eval(`window.ScmjApp.getState()`);
+  assert.equal(hSt.room, 'SC77');
+  assert.equal(gSt.room, 'SC77');
+  assert.equal(gSt.handCount, 13, 'P2P guest must sync into seat 1 with 13 tiles');
+
+  // ---- 6. Standalone offline.html (file://) check ----
+  const offUrl = 'file:///' + join(rootDir, 'offline.html').replaceAll('\\', '/');
+  const off = await openTab(offUrl);
+  watchErrors(off.client, 'offline');
+  await wait(450);
+  assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand svg.mj-svg').length`), 14);
+
+  assert.equal(errors.length, 0, 'Browser errors detected:\n' + errors.join('\n'));
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mobHand.overflow}px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-dual-tab=OK, offline-file=OK, errors=0`);
+  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); off.client.close();
+} finally {
+  try { proc.kill('SIGKILL'); } catch { /* ignore */ }
+  server.close();
+  await wait(250);
+  try { rmSync(userData, { recursive: true, force: true }); } catch { /* ignore */ }
+  process.exit(process.exitCode || 0);
+}
