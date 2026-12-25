@@ -21,7 +21,8 @@
 - 已對齊 `taiwan-mahjong`、`MAHJONG-GAME-SPEC.md`、`KNOWLEDGE-MAHJONG.md`、R042 純文字 `v001 by TaiOne`、意見許願箱白名單連結、R053 獨立分享鈕與 18 語系結構。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- （將於本機提交與 `gh` 建庫後更新實際狀態。）
+- Local 清單：尚未登記（執行時 `4417` 服務未啟動，回報 `fetch failed`）。啟動清單服務後可執行 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs --add sichuan-mahjong "四川血戰到底麻將"` 與 `--refresh`。
+- GitHub 公開目錄 `webApps`：待建庫與 GitHub Pages 部署完成後再同步登記。
 
 ## 本機預覽、測試、建置及發布指令
 ```powershell
@@ -39,12 +40,23 @@ node tools/test-e2e-edge.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 預計儲存庫：`https://github.com/peterkuo/sichuan-mahjong`（分支 `main`，Pages 根目錄 `/`）
-- 預計正式網址：`https://peterkuo.github.io/sichuan-mahjong/`
-- （執行狀態於下段補註。）
+- 儲存庫：`https://github.com/peterkuo/sichuan-mahjong`（分支 `main`，Pages 根目錄 `/`）
+- 正式網址：`https://peterkuo.github.io/sichuan-mahjong/`
+- **目前狀態（2026-12-25）**：已完成本地獨立 `git init -b main` 與提交（`v001`，初始提交 `ccfc4c9`，工作區乾淨）。因跨對話共用節流閥 `webapp-kit/tools/gh-throttle.mjs` 顯示 `createRepository` 處於冷卻期（原因：`secondary rate limit on iching-coins`，冷卻至 `2026-12-25T14:09:07.732Z`），依規範**暫未呼叫 `gh repo create`**，避免觸發 GitHub 次級速率限制。
+
+### 一鍵補推與啟用 GitHub Pages 指令（冷卻解除後執行）
+```powershell
+Set-Location C:\projects\webApp\sichuan-mahjong
+node C:\projects\webApp\webapp-kit\tools\gh-throttle.mjs status
+gh repo create peterkuo/sichuan-mahjong --public --source=. --remote=origin --push --description "Free ad-free Sichuan Bloody Battle Mahjong (108 pure SVG tiles, Swap-Three, Dingque, Wind & Rain, Lv.1-6 AI, SRA P2P, offline HTML)" --homepage "https://peterkuo.github.io/sichuan-mahjong/"
+gh api -X POST repos/peterkuo/sichuan-mahjong/pages -f "build_type=legacy" -f "source[branch]=main" -f "source[path]=/"
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
+```
 
 ## 已測項目與結果、實機待測項目
-- 全數 6 道品質驗收與 `verify.mjs` 16/16 已通過，詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)。
+- 全數 6 道品質驗收、`verify.mjs` 16/16 與 `stability-lint`（0 error / 0 warn）皆已通過，詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)。
 - 實機待測：iOS Safari / Android Chrome 主畫面獨立視窗安裝與真機雙手機 WebRTC P2P 實連線測試。
 
 ## 已知限制與下一步
