@@ -63,3 +63,9 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
 - WebRTC 依賴 PeerJS 雲端信令建立連線，若在嚴格企業 NAT 環境可能需要 TURN 伺服器。
 - `offline.html` 不含線上 P2P 功能（已明確提示）。
 - 下一步：可依使用者回饋評估是否同步納入 `webApps` 公開目錄與調整微調視覺細節。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/sichuan-mahjong](https://github.com/peterkuo/sichuan-mahjong)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/sichuan-mahjong/](https://peterkuo.github.io/sichuan-mahjong/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `b10bb77a0d6b3db40ebd3650ce2e9ccc93bd4cb9`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
