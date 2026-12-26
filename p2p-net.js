@@ -74,7 +74,7 @@
       }
       if (typeof msg.seq === 'number' && msg.fromPeer) {
         const prev = this.lastSeqByPeer.get(msg.fromPeer) || 0;
-        if (msg.seq <= prev) return false;
+        if (!Number.isInteger(msg.seq) || msg.seq <= prev) return false;
         this.lastSeqByPeer.set(msg.fromPeer, msg.seq);
       }
       return true;
@@ -161,6 +161,7 @@
       }
       this.ws = ws;
       ws.onopen = () => {
+        if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
         this.heartbeatTimer = setInterval(() => {
           if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'HEARTBEAT' }));
         }, 15000);
@@ -170,8 +171,14 @@
         try { data = JSON.parse(ev.data); } catch { return; }
         this._handleSignal(data);
       };
-      ws.onerror = () => this.onStatus('signal_error', 'network');
-      ws.onclose = () => { if (!this.closed) this.onStatus('signal_closed', 'closed'); };
+      ws.onerror = () => {
+        if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+        this.onStatus('signal_error', 'network');
+      };
+      ws.onclose = () => {
+        if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+        if (!this.closed) this.onStatus('signal_closed', 'closed');
+      };
     }
 
     _signal(type, dst, payload) {
@@ -318,12 +325,14 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }
       this.conns.clear();
       this.spectatorIds.clear();
+      this.seenMsgIds.clear();
+      this.lastSeqByPeer.clear();
       if (this.bc) { try { this.bc.close(); } catch { /* ignore */ } this.bc = null; }
       if (this.ws) { try { this.ws.close(); } catch { /* ignore */ } this.ws = null; }
     }

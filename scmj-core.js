@@ -610,6 +610,9 @@
       afterKongDiscardPending: false,
       turnCount: 0,
       winCount: 0,
+      seq: 0,
+      controllerEpoch: 0,
+      seenReqIds: [],
       gangEvents: [],     // [{ kind, seat, tileType, payers:[{seat, amount}], refunded }]
       winEvents: [],      // [{ seat, type, fromSeat, rawFan, cappedFan, items, deltas }]
       drawAudit: null,    // { flowerPigs, tenpaiSeats, nonTenpaiSeats, refunds, flowerPigTransfers, daJiaoTransfers }
@@ -655,7 +658,36 @@
     const kept = cloneState(snap);
     kept.undoStack = undoStack;
     kept.redoStack = redoStack;
+    kept.seq = Math.max(Number(state.seq) || 0, Number(kept.seq) || 0);
+    kept.controllerEpoch = Math.max(Number(state.controllerEpoch) || 0, Number(kept.controllerEpoch) || 0);
+    kept.seenReqIds = Array.isArray(state.seenReqIds) ? state.seenReqIds.slice(-128) : [];
     return kept;
+  }
+
+  function shouldIgnoreAction(state, opts) {
+    if (!opts) return false;
+    if (opts.controllerEpoch !== undefined && opts.controllerEpoch !== (state.controllerEpoch || 0)) {
+      return true;
+    }
+    if (opts.reqId !== undefined && opts.reqId !== null && opts.reqId !== '') {
+      if (Array.isArray(state.seenReqIds) && state.seenReqIds.includes(opts.reqId)) return true;
+    }
+    if (opts.seq !== undefined) {
+      if (!Number.isInteger(opts.seq) || opts.seq <= (state.seq || 0)) return true;
+    }
+    return false;
+  }
+
+  function recordActionMeta(state, opts) {
+    const o = opts || {};
+    state.seq = typeof o.seq === 'number' && Number.isInteger(o.seq) && o.seq > (state.seq || 0)
+      ? o.seq
+      : (state.seq || 0) + 1;
+    if (o.reqId !== undefined && o.reqId !== null && o.reqId !== '') {
+      if (!Array.isArray(state.seenReqIds)) state.seenReqIds = [];
+      state.seenReqIds.push(o.reqId);
+      if (state.seenReqIds.length > 128) state.seenReqIds.splice(0, state.seenReqIds.length - 128);
+    }
   }
 
   function undoState(state) {
@@ -677,13 +709,17 @@
   // ---- Setup Phase Actions: Swap-Three & Dingque ----
   function submitSwapSelection(state, seat, uids, opts) {
     const o = opts || {};
+    if (shouldIgnoreAction(state, o)) return state;
     if (state.phase !== 'swap') throw new Error('Not in swap-3 phase');
     const p = state.players[seat];
+    if (!p) throw new Error('Invalid seat: ' + seat);
+    if (p.swapSelected !== null) return state;
     if (!isValidSwapSelection(p.hand, uids)) {
       throw new Error('Swap-3 requires 3 distinct tiles of the same suit from your hand');
     }
     if (!o.skipUndo && state.players.every(pl => pl.swapSelected === null)) pushUndo(state);
     p.swapSelected = uids.slice();
+    recordActionMeta(state, o);
 
     if (state.players.every(pl => Array.isArray(pl.swapSelected) && pl.swapSelected.length === 3)) {
       executeSwapThree(state);
@@ -715,10 +751,14 @@
 
   function submitDingque(state, seat, suit, opts) {
     const o = opts || {};
+    if (shouldIgnoreAction(state, o)) return state;
     if (state.phase !== 'dingque') throw new Error('Not in dingque phase');
     if (suit !== 0 && suit !== 1 && suit !== 2) throw new Error('Invalid void suit (must be 0, 1, or 2)');
+    if (!state.players[seat]) throw new Error('Invalid seat: ' + seat);
+    if (state.players[seat].voidSuit >= 0) return state;
     if (!o.skipUndo && state.players.every(pl => pl.voidSuit < 0)) pushUndo(state);
     state.players[seat].voidSuit = suit;
+    recordActionMeta(state, o);
 
     if (state.players.every(pl => pl.voidSuit >= 0)) {
       for (let s = 0; s < 4; s++) {
@@ -979,6 +1019,7 @@
 
   function applyDiscard(state, seat, uid, opts) {
     const o = opts || {};
+    if (shouldIgnoreAction(state, o)) return state;
     if (state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== seat) {
       throw new Error('Not seat ' + seat + ' discard turn');
     }
@@ -987,6 +1028,7 @@
     const idx = p.hand.indexOf(uid);
     if (idx < 0) throw new Error('Tile not in hand');
     if (!o.skipUndo) pushUndo(state);
+    recordActionMeta(state, o);
 
     p.hand.splice(idx, 1);
     p.hand = T.sortTiles(p.hand, p.voidSuit);
@@ -1018,6 +1060,7 @@
 
   function applySelfAction(state, seat, action, opts) {
     const o = opts || {};
+    if (shouldIgnoreAction(state, o)) return state;
     if (state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== seat) {
       throw new Error('Invalid self action timing');
     }
@@ -1029,6 +1072,7 @@
       const c = countsFromUids(p.hand);
       if (!canWinCounts(c, p.melds.length, p.voidSuit)) throw new Error('Illegal zimo');
       if (!o.skipUndo) pushUndo(state);
+      recordActionMeta(state, o);
       const winUid = state.lastDrawnUid != null && p.hand.includes(state.lastDrawnUid)
         ? state.lastDrawnUid
         : p.hand[p.hand.length - 1];
@@ -1041,6 +1085,7 @@
       if (uids.length !== 4) throw new Error('Illegal ankan');
       if (Math.max(0, state.wallEnd - state.wallStart) <= 0) throw new Error('No wall tiles left for kong');
       if (!o.skipUndo) pushUndo(state);
+      recordActionMeta(state, o);
       p.hand = p.hand.filter(u => T.tileType(u) !== action.tileType);
       p.melds.push({ kind: 'ankan', tile: action.tileType, uids: uids.slice(0, 4), fromSeat: seat });
       settleGang(state, 'ankan', seat, action.tileType, null);
@@ -1054,6 +1099,7 @@
       if (!meld || extraUid === undefined) throw new Error('Illegal kakan');
       if (Math.max(0, state.wallEnd - state.wallStart) <= 0) throw new Error('No wall tiles left for kong');
       if (!o.skipUndo) pushUndo(state);
+      recordActionMeta(state, o);
       p.hand = p.hand.filter(u => u !== extraUid);
       state.log.push({ type: 'kakan_try', seat, tileType: action.tileType, uid: extraUid });
 
@@ -1082,12 +1128,19 @@
 
   function submitClaimDeclaration(state, seat, action, opts) {
     const o = opts || {};
+    if (shouldIgnoreAction(state, o)) return state;
     if (state.phase !== 'playing' || state.turnPhase !== 'claim') throw new Error('Not in claim phase');
     if (!state.pendingClaims[seat]) throw new Error('Seat ' + seat + ' has no pending claim');
+    if (state.claimDeclarations[seat]) return state;
+    const rawAct = action || { type: 'pass' };
+    if (rawAct.type !== 'pass' && !state.pendingClaims[seat].some(c => c.type === rawAct.type)) {
+      throw new Error('Illegal claim action ' + rawAct.type + ' for seat ' + seat);
+    }
     if (!o.skipUndo && Object.keys(state.claimDeclarations).length === 0) pushUndo(state);
+    recordActionMeta(state, o);
 
     const huOpt = state.pendingClaims[seat].find(c => c.type === 'hu');
-    const act = action || { type: 'pass' };
+    const act = rawAct;
     state.claimDeclarations[seat] = act;
     if (huOpt && act.type !== 'hu') {
       const prev = state.players[seat].missedWinFan;
@@ -1165,6 +1218,41 @@
     return state;
   }
 
+  // Strict Information Isolation filter shared by P2P host and stress tests.
+  function sanitizeStateForPlayer(state, targetSeat) {
+    const copy = cloneState(state);
+    copy.seed = 0;
+    copy.wall = [];
+    copy.undoStack = [];
+    copy.redoStack = [];
+    copy.seenReqIds = [];
+    if (copy.phase !== 'ended') {
+      const setupHidden = copy.phase === 'swap' || copy.phase === 'dingque';
+      copy.lastDrawnUid = copy.currentTurn === targetSeat ? copy.lastDrawnUid : null;
+      copy.players.forEach((p, idx) => {
+        if (idx !== targetSeat) {
+          p.hand = p.hand.map(() => -1);
+          p.swapSelected = null;
+          p.missedWinFan = null;
+          if (setupHidden) p.voidSuit = -1;
+          p.melds = p.melds.map(m => (m.kind === 'ankan' ? Object.assign({}, m, { uids: [] }) : m));
+        }
+      });
+      copy.pendingClaims = (targetSeat >= 0 && copy.pendingClaims && copy.pendingClaims[targetSeat])
+        ? { [targetSeat]: copy.pendingClaims[targetSeat] }
+        : {};
+      copy.claimDeclarations = (targetSeat >= 0 && copy.claimDeclarations && copy.claimDeclarations[targetSeat])
+        ? { [targetSeat]: copy.claimDeclarations[targetSeat] }
+        : {};
+      if (Array.isArray(copy.log)) {
+        copy.log = copy.log.map(ev => (ev && ev.type === 'draw' && ev.seat !== targetSeat)
+          ? { type: 'draw', seat: ev.seat }
+          : ev);
+      }
+    }
+    return copy;
+  }
+
   // ---- Plaintext Record Serialization / Restore (#ioDialog) ----
   function exportRecordText(state) {
     const payload = {
@@ -1191,6 +1279,9 @@
       afterKongDiscardPending: state.afterKongDiscardPending,
       turnCount: state.turnCount,
       winCount: state.winCount,
+      seq: state.seq || 0,
+      controllerEpoch: state.controllerEpoch || 0,
+      seenReqIds: Array.isArray(state.seenReqIds) ? state.seenReqIds.slice(-128) : [],
       gangEvents: state.gangEvents,
       winEvents: state.winEvents,
       drawAudit: state.drawAudit,
@@ -1219,6 +1310,10 @@
       throw new Error('Corrupted record structure');
     }
     data.rules = normalizeRules(data.rules);
+    data.seq = Number.isInteger(data.seq) ? data.seq : 0;
+    data.controllerEpoch = Number.isInteger(data.controllerEpoch) ? data.controllerEpoch : 0;
+    data.seenReqIds = Array.isArray(data.seenReqIds) ? data.seenReqIds.slice(-128) : [];
+    data._scoreCommitted = data.phase === 'ended';
     data.undoStack = [];
     data.redoStack = [];
     data.cryptoProof = null;
@@ -1384,6 +1479,9 @@
       afterKongDiscardPending: false,
       turnCount: 3,
       winCount: 0,
+      seq: 0,
+      controllerEpoch: 0,
+      seenReqIds: [],
       gangEvents: [],
       winEvents: [],
       drawAudit: null,
@@ -1436,6 +1534,7 @@
     applyDiscard,
     applySelfAction,
     submitClaimDeclaration,
+    sanitizeStateForPlayer,
     exportRecordText,
     importRecordText
   };

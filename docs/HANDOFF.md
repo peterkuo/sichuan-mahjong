@@ -69,3 +69,20 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
 - **正式網址 / Pages**：[https://peterkuo.github.io/sichuan-mahjong/](https://peterkuo.github.io/sichuan-mahjong/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `b10bb77a0d6b3db40ebd3650ce2e9ccc93bd4cb9`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## 七點式靜態審查與 1,000 局無頭壓測紀錄（2026-12-26）
+- **壓測工具**：新增 [tools/state-test.mjs](../tools/state-test.mjs)（串接共用 `shared-invariants.mjs` 與真實 `scmj-core.js` / `scmj-ai.js` / `p2p-net.js` / `mental-poker.js`），涵蓋 10% 重複 `reqId` 冪等、10% 舊 `seq` 亂序丟棄、5% 斷線重連 `controllerEpoch` 切換、JSON 與牌譜往返序列化、108 張雙射／零和／定缺／禁吃牌、`sanitizeStateForPlayer` 逐席與觀戰零洩漏、每 100 局記憶體檢查及邊界回歸斷言。
+- **修復項目（共 6 大類，最小局部 Diff）**：
+  1. `scmj-core.js`：`submitSwapSelection` / `submitDingque` 補 seat 驗證與重複提交冪等防護；`submitClaimDeclaration` 防重複覆寫並拒絕不在 `pendingClaims[seat]` 的偽造搶牌。
+  2. `scmj-core.js`：內建 `reqId` 冪等緩衝（上限 128）、單調 `seq` 與 `controllerEpoch` 檢查（`restoreSnapshot` 單調保留）；`exportRecordText` / `importRecordText` 同步保留並於已終局匯入標記 `_scoreCommitted: true`。
+  3. `scmj-core.js` + `app.js`：抽出共用 `sanitizeStateForPlayer(state, targetSeat)`，補齊清零 `seed`、遮罩頂層 `lastDrawnUid`、遮罩準備期他家 `voidSuit`、清空他家 `ankan.uids`、過濾 `pendingClaims`/`claimDeclarations` 與移除他家 `log.draw.uid`。
+  4. `p2p-net.js`：`_validateEnvelope` 補 `Number.isInteger(msg.seq)` 防 `NaN`/浮點毒化序號追蹤；`ws.onerror`/`ws.onclose`/`close()` 集中清理 `heartbeatTimer`、`seenMsgIds`、`lastSeqByPeer`。
+  5. `app.js`：移除 `swap` 階段 `aiSeats.length + humanCount === 4` 導致 P2P 斷線接管死鎖的條件；補齊 `controllerEpoch`、`syncSeq`/`lastRemoteSyncSeq`、集中式 `cleanup()` 與 `pagehide` 清理，以及 `onPeerJoin` 重複計數防護。
+  6. `app.js`：客端 P2P 動作（`swap`/`dingque`/`self`/`discard`/`claim`）改為只 `sendTo` 房主而不直改 `wall: []` 快照，房主補齊 `action_swap`/`action_dingque`/`action_self` 座位驗證，並為 `zimoBtn`/`kongSelfBtn`/`submitHumanClaim` 加上防連點與 `try/catch`。
+- **驗收結果（全部 0 error）**：
+  - `node tools/state-test.mjs`：`PASS: [sichuan-mahjong] 1000 games, 0 errors`
+  - `node tools/offline.mjs`：已重建 `offline.html`
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\sichuan-mahjong`：`0 error(s), 0 warn(s)`
+  - 回歸：`test-properties`（160 局）、`test-differential`（15 邊界 + 906 隨機）、`test-mutation`（12/12 killed）、`test-crypto-p2p`、`test-e2e-edge` 全過（`errors=0`）。
+- `[KNOWN_BUGS_CANDIDATE] [P2P 客端誤改空牌牆快照] 客端收到清空 wall/deck 與遮罩他家手牌的 sanitizeState 快照後仍直呼本地規則引擎套用動作，導致立即誤判流局／牌堆耗盡並汙染本機分數 -> 客端在 P2P 模式一律僅將動作 sendTo 房主權威驗證並等待 sync_state，嚴禁對已過濾快照執行本地回合推進。`
