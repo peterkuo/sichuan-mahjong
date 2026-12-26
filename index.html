@@ -36,7 +36,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
         <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
-        <span id="version" class="version-tag" dir="ltr">v003 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v004 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -78,6 +78,7 @@
               <div class="seat-melds" id="seat2Melds"></div>
             </div>
             <div class="seat-backs" id="seat2Backs" aria-hidden="true"></div>
+            <div id="seat2Callout" class="seat-callout pos-2" hidden aria-hidden="true"></div>
           </div>
 
           <!-- Middle Row: Left Seat (Seat 1), Center Arena, Right Seat (Seat 3) -->
@@ -93,6 +94,8 @@
               </div>
               <div class="seat-melds" id="seat1Melds"></div>
               <div class="seat-backs vertical" id="seat1Backs" aria-hidden="true"></div>
+              <span id="seat1BackCount" class="seat-back-count" aria-hidden="true"></span>
+              <div id="seat1Callout" class="seat-callout pos-1" hidden aria-hidden="true"></div>
             </div>
 
             <!-- Four-River Center Arena -->
@@ -109,6 +112,7 @@
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
               <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="South discards"></div>
+              <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-right" data-seat="3">
@@ -122,6 +126,8 @@
               </div>
               <div class="seat-melds" id="seat3Melds"></div>
               <div class="seat-backs vertical" id="seat3Backs" aria-hidden="true"></div>
+              <span id="seat3BackCount" class="seat-back-count" aria-hidden="true"></span>
+              <div id="seat3Callout" class="seat-callout pos-3" hidden aria-hidden="true"></div>
             </div>
           </div>
 
@@ -155,6 +161,7 @@
 
           <!-- Self Hand & Melds Zone -->
           <div class="self-zone">
+            <div id="seat0Callout" class="seat-callout pos-0" hidden aria-hidden="true"></div>
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="seat-name" id="seat0Name">South (You)</span>
@@ -467,6 +474,13 @@
               <option value="dark" data-text="feltDark">Low-Glare Dark</option>
             </select>
           </label>
+          <label class="field-check"><span data-text="paceLabel">Table pace</span>
+            <select id="helpPaceSelect" class="ctrl-select">
+              <option value="normal" data-text="paceNormal">Normal (~1s)</option>
+              <option value="slow" data-text="paceSlow">Slow (~1.5s)</option>
+              <option value="fast" data-text="paceFast">Fast</option>
+            </select>
+          </label>
           <label class="switch-row"><input id="helpIndexToggle" type="checkbox" checked><span data-text="showIndex">Corner numeric/letter index</span></label>
         </div>
       </section>
@@ -507,7 +521,7 @@
       <footer class="help-footer">
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v003&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v004&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>

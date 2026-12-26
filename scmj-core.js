@@ -1126,6 +1126,7 @@
       }
       meld.kind = 'kong';
       meld.uids.push(extraUid);
+      meld.addedUid = extraUid;
       settleGang(state, 'kakan', seat, action.tileType, null);
       return drawKongReplacement(state, seat);
     }
@@ -1183,6 +1184,7 @@
       if (meld) {
         meld.kind = 'kong';
         meld.uids.push(discardUid);
+        meld.addedUid = discardUid;
       }
       settleGang(state, 'kakan', discarderSeat, T.tileType(discardUid), null);
       return drawKongReplacement(state, discarderSeat);
@@ -1202,7 +1204,7 @@
     if (wAct.type === 'kong') {
       const used = wp.hand.filter(u => T.tileType(u) === T.tileType(discardUid)).slice(0, 3);
       wp.hand = wp.hand.filter(u => !used.includes(u));
-      wp.melds.push({ kind: 'kong', tile: T.tileType(discardUid), uids: [...used, discardUid], fromSeat: discarderSeat });
+      wp.melds.push({ kind: 'kong', tile: T.tileType(discardUid), uids: [...used, discardUid], fromSeat: discarderSeat, calledUid: discardUid });
       settleGang(state, 'mingkong', winner.seat, T.tileType(discardUid), discarderSeat);
       return drawKongReplacement(state, winner.seat);
     }
@@ -1210,7 +1212,7 @@
     if (wAct.type === 'pong') {
       const used = wp.hand.filter(u => T.tileType(u) === T.tileType(discardUid)).slice(0, 2);
       wp.hand = wp.hand.filter(u => !used.includes(u));
-      wp.melds.push({ kind: 'pong', tile: T.tileType(discardUid), uids: [...used, discardUid], fromSeat: discarderSeat });
+      wp.melds.push({ kind: 'pong', tile: T.tileType(discardUid), uids: [...used, discardUid], fromSeat: discarderSeat, calledUid: discardUid });
       state.log.push({ type: 'pong', seat: winner.seat, from: discarderSeat, tileType: T.tileType(discardUid) });
     }
 
