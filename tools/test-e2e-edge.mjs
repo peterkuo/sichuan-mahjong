@@ -126,6 +126,13 @@ try {
     overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
     mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
+    tableTop: document.querySelector('.pane-table').getBoundingClientRect().top,
+    topbarTop: document.querySelector('.topbar').getBoundingClientRect().top,
+    topbarRightOfTable: document.querySelector('.topbar').getBoundingClientRect().left >= document.querySelector('.pane-table').getBoundingClientRect().right - 2,
+    tileWidth: document.querySelector('#playerHand .tile-btn').getBoundingClientRect().width,
+    seat0Text: document.getElementById('seat0Name')?.textContent,
+    sb0Text: document.querySelector('#scoreboardGrid .sb-name')?.textContent,
+    evalPillTag: document.getElementById('evalStatusTag')?.tagName,
     handSvgCount: document.querySelectorAll('#playerHand svg.mj-svg').length,
     undoText: document.getElementById('undoBtn')?.textContent,
     fwdText: document.getElementById('redoBtn')?.textContent,
@@ -140,6 +147,12 @@ try {
   assert.equal(dInfo.overflow, false, 'Desktop horizontal overflow!');
   assert.equal(dInfo.hasSide, true);
   assert.equal(dInfo.mobileTabsHidden, true);
+  assert.ok(Math.abs(dInfo.tableTop - dInfo.topbarTop) <= 6, `Desktop table must align with top edge of topbar (tableTop=${dInfo.tableTop}, topbarTop=${dInfo.topbarTop})`);
+  assert.equal(dInfo.topbarRightOfTable, true, 'Desktop topbar must be tucked inside right sidebar');
+  assert.ok(dInfo.tileWidth >= 52, `Desktop hand tile width (${dInfo.tileWidth}px) should scale up generously`);
+  assert.match(dInfo.seat0Text, /南家/, 'Player seat must show compass direction (南家（你）)');
+  assert.match(dInfo.sb0Text, /南家/, 'Scoreboard must show player compass direction');
+  assert.equal(dInfo.evalPillTag, 'BUTTON', '#evalStatusTag must be a real <button>, not a fake <span> pill');
   assert.equal(dInfo.handSvgCount, 14, 'Dealer starts with 14 SVG tiles');
   assert.match(dInfo.undoText, /悔棋/);
   assert.match(dInfo.fwdText, /前進/);
@@ -192,10 +205,44 @@ try {
   await desk.client.eval(`document.getElementById('redoBtn').click()`);
   await wait(100);
 
-  // Eval toggle
+  // Eval toggle via main toolbar button AND #evalStatusTag pill button
   await desk.client.eval(`document.getElementById('evalToggleBtn').click()`);
   await wait(150);
   assert.equal(await desk.client.eval(`document.getElementById('paneSide').dataset.sideTab`), 'eval');
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`), 'true');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`), 'false', '#evalStatusTag click must toggle eval off');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`), 'true', '#evalStatusTag click must toggle eval back on');
+
+  // Hit-test visible hand tiles (ensure zero occlusion)
+  const hitCheck = await desk.client.eval(`(() => {
+    const btns = [...document.querySelectorAll('#playerHand .tile-btn')];
+    const missed = btns.filter(b => {
+      const r = b.getBoundingClientRect();
+      const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.72);
+      return !el || (el !== b && !b.contains(el));
+    });
+    return { total: btns.length, missed: missed.length };
+  })()`);
+  assert.equal(hitCheck.missed, 0, `Hand tile hit-test occluded: ${hitCheck.missed}/${hitCheck.total}`);
+
+  // Mode badge clickable button opens #modeDialog
+  await desk.client.eval(`document.getElementById('modeBadge').click()`);
+  await wait(80);
+  assert.equal(await desk.client.eval(`document.getElementById('modeDialog').open`), true, '#modeBadge must open modeDialog');
+  await desk.client.eval(`document.getElementById('modeDialog').close()`);
+
+  // Result overlay × close button dismisses overlay
+  await desk.client.eval(`(() => {
+    const ov = document.getElementById('roundResult');
+    ov.hidden = false;
+    document.getElementById('resultDismissBtn').click();
+  })()`);
+  await wait(80);
+  assert.equal(await desk.client.eval(`document.getElementById('roundResult').hidden`), true, '#resultDismissBtn must close roundResult overlay');
 
   // New Round two-tap confirmation guard during active play (R099)
   const beforeNewPhase = await desk.client.eval(`window.ScmjApp.getState().phase`);
@@ -315,7 +362,9 @@ try {
   assert.equal(hSt.room, 'SC77');
   assert.equal(gSt.room, 'SC77');
   assert.equal(gSt.p2pSeat, 1, 'Guest 1 must get seat 1');
+  assert.match(await guest.client.eval(`document.getElementById('seat0Name')?.textContent`), /West \(You\)/, 'P2P guest at seat 1 must see West (You)');
   assert.equal(g2St.p2pSeat, 2, 'Guest 2 must dynamically get seat 2 without collision');
+  assert.match(await guest2.client.eval(`document.getElementById('seat0Name')?.textContent`), /North \(You\)/, 'P2P guest at seat 2 must see North (You)');
   assert.deepEqual(hSt.seatTypes, ['human', 'human', 'human', 'ai'], 'Host must track 3 humans + 1 AI backfill');
   assert.equal(gSt.ownValidTileCount, 13, 'Guest 1 must receive own 13 tiles');
   assert.equal(g2St.ownValidTileCount, 13, 'Guest 2 must receive own 13 tiles');
@@ -352,6 +401,9 @@ try {
   assert.equal(errors.length, 0, 'Browser errors detected:\n' + errors.join('\n'));
   console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mobHand.overflow}px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-4tab-privacy=OK, offline-file=OK, errors=0`);
   desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); guest2.client.close(); spec.client.close(); off.client.close();
+} catch (err) {
+  console.error(err);
+  process.exitCode = 1;
 } finally {
   try { proc.kill('SIGKILL'); } catch { /* ignore */ }
   server.close();

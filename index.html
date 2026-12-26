@@ -35,7 +35,7 @@
     <header class="topbar">
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
-        <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
+        <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
         <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
@@ -108,7 +108,7 @@
                 </div>
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
-              <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="Your discards"></div>
+              <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="South discards"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-right" data-seat="3">
@@ -157,7 +157,7 @@
           <div class="self-zone">
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">South (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="void-badge" id="seat0Void" hidden></span>
@@ -185,6 +185,7 @@
           <!-- End-of-Round Showdown & Audit Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultDismissBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -263,7 +264,7 @@
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false" data-text="evalOff">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect Swap-Three, Dingque void choice, shanten, ukeire, and void-aware risk.</p>

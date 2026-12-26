@@ -101,3 +101,17 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
   - `node tools/state-test.mjs`：1000 games, 0 errors
   - `node tools/test-e2e-edge.mjs`：desktop(1280×800) 0px / mobile(390×844) 0px overflow，手機熱區 `>= 44px`、單機換三張／定缺悔棋、`#room=` 預填、`#newRoundBtn` 二次確認、P2P 4 分頁隔離、離線單檔全過（`errors=0`）
   - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs sichuan-mahjong`：5/5 gates PASS
+
+## UI/Layout 規範對齊紀錄（2026-12-27）
+- **對齊範圍**（依最新 `POKER-GAME-SPEC.md` / `MAHJONG-GAME-SPEC.md`，維持 `v002` 不動 `webapp-kit`）：
+  1. **桌機 >= 960px 左側 100% 全滿屏大牌桌**（`style.css`）：採 CSS Grid（`minmax(0, 1fr) minmax(308px, 344px)`）＋ `.workspace { display: contents }` 將 `.topbar` 收進右側欄最上方（零重複 DOM id，不影響手機頂列），左側牌桌頂到底滿屏呈現；將桌面 `@media (min-width: 960px)` 置於基礎樣式之後，手牌放大至 `58px` 寬（`aspect-ratio: 3 / 4`）、牌河與副露等比例放大；手機 `390×844` 維持精簡頂列＋雙排手牌＋底部分頁且 0px 水平溢出。
+  2. **18 語系一致標示玩家方位／門風**（`index.html`、`app.js`、`locales.js`）：補齊全 18 語系 `you`、`south`、`west`、`north`、`east`、`seatLabel`、`seatYou`；單機與 P2P 玩家於牌桌座位、計分板、出牌紀錄、結算明細與輪替提示一致顯示「南家（你）」/`South (You)`（P2P 客端動態顯示「西家（你）」/`North (You)` 等對應方位），同機傳玩統一顯示方位並於交接遮罩標註座位號；調整 `.seat-name` 與 `.sb-name` 寬度防截字。
+  3. **指標穿透隔離與座標 Hit-Test**（`style.css`、`tools/test-e2e-edge.mjs`）：`.mj-svg` 與 `.tile-btn .risk-dot` 補 `pointer-events: none`，並於 E2E 以 `document.elementFromPoint` 驗證全手牌按鈕下半部零遮擋。
+  4. **消滅偽按鈕與結算彈窗 `×` 關閉鍵**（`index.html`、`style.css`、`app.js`）：將 `#evalStatusTag` 改為真正可點擊切換的 `<button>`（無輔助權限時 Honest `disabled`）、`#modeBadge` 改為可開啟 `#modeDialog` 的 `<button>`；結算覆蓋層 `#roundResult .result-card` 新增右上角 `#resultDismissBtn`（`×` 關閉鍵，RTL 相容 `inset-inline-end`、手機 `44px` 熱區），關閉後保留 `#reopenResultBtn` 隨時重開。
+  5. **E2E 錯誤報告修繕與新增斷言**（`tools/test-e2e-edge.mjs`）：修復原 `try/finally` 無 `catch` 會吞掉斷言錯誤的隱患，並新增桌機頂部對齊、`.topbar` 位於右欄、牌寬 `>= 52px`、玩家方位標籤（含 P2P 客端動態方位）、`#evalStatusTag` 切換、`#modeBadge` 開啟模式、`#resultDismissBtn` 關閉結算與手牌座標 Hit-Test 斷言。
+- **驗證結果（全部通過）**：
+  - `node tools/offline.mjs`：重建成功
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\sichuan-mahjong`：0 error(s), 0 warn(s)
+  - `node tools/test-e2e-edge.mjs`：`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=0px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=180x180, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-4tab-privacy=OK, offline-file=OK, errors=0`
+

@@ -202,6 +202,9 @@
       lvSel.value = String(prefs.aiLevel);
     }
 
+    const closeBtn = $('resultDismissBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+
     renderModeBadge();
     renderAll();
   }
@@ -218,14 +221,19 @@
     if (lvSel) lvSel.hidden = playMode !== 'solo';
   }
 
+  function seatCompassName(seat) {
+    return [t('south'), t('west'), t('north'), t('east')][seat] || t('seatLabel', { n: seat + 1 });
+  }
+
   function seatDisplayName(seat) {
+    const dir = seatCompassName(seat);
     if (playMode === 'p2p') {
-      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
-      if (seat === p2pSeat) return t('you');
-      return t('seatLabel', { n: seat + 1 });
+      if (p2pRole === 'spectator') return dir;
+      if (seat === p2pSeat) return t('seatYou', { seat: dir });
+      return dir;
     }
-    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
-    return [t('you'), t('west'), t('north'), t('east')][seat];
+    if (playMode === 'local') return dir;
+    return seat === 0 ? t('seatYou', { seat: dir }) : dir;
   }
 
   function isHumanSeat(seat) {
@@ -380,7 +388,7 @@
   function showPassCurtain(seat) {
     const c = $('passCurtain');
     if (!c) return;
-    $('curtainTitle').textContent = t('passCurtainTitle', { name: seatDisplayName(seat) });
+    $('curtainTitle').textContent = t('passCurtainTitle', { name: seatCompassName(seat) + ' · ' + t('seatLabel', { n: seat + 1 }) });
     $('curtainDesc').textContent = t('passCurtainDesc');
     c.hidden = false;
   }
@@ -898,6 +906,8 @@
     $('evalToggleBtn').setAttribute('aria-pressed', String(active));
     const pill = $('evalStatusTag');
     pill.classList.toggle('on', active);
+    pill.setAttribute('aria-pressed', String(active));
+    pill.disabled = !allowed;
     pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
 
     const body = $('evalBody');
@@ -1299,6 +1309,9 @@
     selectedTileUid = null;
     swapDraft = [];
     hintedTileUid = null;
+    const closeBtn = $('resultDismissBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+
     renderModeBadge();
     renderAll();
   }
@@ -1324,7 +1337,7 @@
   function renderSeatConfigBox() {
     const box = $('seatConfigBox');
     box.innerHTML = [0, 1, 2, 3].map(s =>
-      '<div class="seat-cfg-row"><span>' + t('seatLabel', { n: s + 1 }) + '</span>' +
+      '<div class="seat-cfg-row"><span>' + seatCompassName(s) + ' · ' + t('seatLabel', { n: s + 1 }) + '</span>' +
       '<select class="ctrl-select" data-seat-type="' + s + '">' +
       '<option value="human"' + (seatTypes[s] === 'human' ? ' selected' : '') + '>' + t('human') + '</option>' +
       '<option value="ai"' + (seatTypes[s] === 'ai' ? ' selected' : '') + '>' + t('ai') + '</option></select>' +
@@ -1438,6 +1451,9 @@
     activeTransport = transport;
     transport.start();
     if (opts.isHost) startNewHand({ rules: prefs.rules, useCrypto: true });
+    const closeBtn = $('resultDismissBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+
     renderModeBadge();
     renderAll();
   }
@@ -1611,6 +1627,8 @@
     $('redoBtn').addEventListener('click', handleRedo);
     $('mobUndoBtn').addEventListener('click', handleUndo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
+    $('evalStatusTag').addEventListener('click', toggleEval);
+    $('modeBadge').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
     $('newRoundBtn').addEventListener('click', requestNewRound);
     $('resultNextBtn').addEventListener('click', () => {
       const r = state.result || {};
@@ -1620,6 +1638,11 @@
         handNumber: r.nextHandNumber || 1,
         keepScores: true
       });
+    });
+    $('resultDismissBtn').addEventListener('click', () => {
+      resultDismissed = true;
+      $('roundResult').hidden = true;
+      renderActionsAndClaims();
     });
     $('resultReplayBtn').addEventListener('click', () => {
       resultDismissed = true;

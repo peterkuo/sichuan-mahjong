@@ -119,15 +119,18 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .mode-badge {
   font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 7px;
+  font-weight: 700;
+  padding: 3px 8px;
+  min-height: 26px;
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--accent);
   border: 1px solid var(--line);
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
 }
+.mode-badge:hover { background: var(--surface); border-color: var(--accent); }
 .version-tag {
   font-size: 0.72rem;
   color: var(--muted);
@@ -167,7 +170,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .icon-btn:hover { background: var(--surface-2); }
 
-/* Workspace: Desktop Dual-Pane */
+/* Workspace: Desktop Dual-Pane Base */
 .workspace {
   flex: 1;
   min-height: 0;
@@ -258,7 +261,7 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   border-color: #7ee2a8;
   opacity: 0.88;
 }
-.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px; }
+.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 118px; }
 .seat-role { font-size: 0.64rem; color: var(--felt-muted); white-space: nowrap; }
 .seat-dealer {
   font-size: 0.62rem;
@@ -320,7 +323,7 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   border-radius: 3px;
   z-index: 2;
 }
-.mj-svg { display: block; width: 100%; height: 100%; }
+.mj-svg { display: block; width: 100%; height: 100%; pointer-events: none; }
 
 /* Middle Table Area + 4 Rivers */
 .table-mid {
@@ -569,6 +572,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   height: 8px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
 }
 .risk-dot.safe { background: #38a169; }
 .risk-dot.low { background: #68d391; }
@@ -693,7 +697,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
 .scoreboard-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .sb-cell { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 2px; text-align: center; min-width: 0; }
-.sb-name { display: block; font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-name { display: block; font-size: 0.64rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-val { display: block; font-size: 0.88rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .sb-val.pos { color: #246a45; }
 .sb-val.neg { color: var(--danger); }
@@ -735,8 +739,21 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .log-seat { font-weight: 700; margin-right: 4px; }
 
 /* Evaluation Panel */
-.status-pill { font-size: 0.68rem; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.status-pill:hover:not(:disabled) { border-color: var(--accent); }
+.status-pill.on { background: #d8ebe0; color: #1f4d35; border-color: #8cb99f; }
+.status-pill:disabled { opacity: 0.55; cursor: not-allowed; }
 .eval-body { font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
 .eval-empty { margin: 0; color: var(--muted); }
 .eval-summary {
@@ -772,6 +789,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   background: rgba(18, 28, 24, 0.78);
 }
 .result-card {
+  position: relative;
   width: 100%;
   max-width: 680px;
   max-height: 92%;
@@ -785,7 +803,17 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   flex-direction: column;
   gap: 8px;
 }
-.result-title { margin: 0; font-size: 1.15rem; text-align: center; }
+.result-close-btn {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+}
+.result-title { margin: 0; padding: 0 38px; font-size: 1.15rem; text-align: center; }
 .result-sub { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
 .result-crypto { font-size: 0.74rem; padding: 4px 8px; border-radius: 8px; background: #e6f2ea; color: #1f4d35; text-align: center; }
 .result-breakdown, .result-audit { display: flex; flex-direction: column; gap: 6px; }
@@ -887,6 +915,54 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
 .mobile-tabs { display: none; }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 3px;
+    align-items: center;
+  }
+  .app-title { font-size: 1rem; white-space: normal; }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lang-select { flex: 1 1 auto; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .table-felt { padding: 10px 12px 10px; gap: 6px; }
+  .table-mid { grid-template-columns: minmax(96px, 130px) minmax(0, 1fr) minmax(96px, 130px); gap: 8px; }
+  .mj-mini-back { width: 14px; height: 19px; }
+  .mj-tile-sm { width: 22px; height: 30px; }
+  .river-tile { width: clamp(23px, 2.25vw, 30px); height: auto; aspect-ratio: 3 / 4; }
+  .river-left, .river-right { max-height: 240px; }
+  .compass-hub { min-width: 108px; max-width: 144px; padding: 8px 10px; }
+  .player-hand { min-height: 86px; padding: 12px 2px 2px; gap: 3px; }
+  .hand-row { gap: 3px; }
+  .tile-btn { width: 58px; height: auto; aspect-ratio: 3 / 4; flex: 0 1 58px; }
+}
+
 @media (max-width: 959px) {
   .topbar { padding: 3px 6px 5px; gap: 4px; }
   .brand-row { gap: 4px; }
@@ -921,7 +997,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
   .table-felt { padding: 5px 5px 6px; border-radius: 10px; gap: 3px; }
   .seat-chip { padding: 1px 5px; gap: 3px; font-size: 0.66rem; }
-  .seat-name { max-width: 46px; }
+  .seat-name { max-width: 52px; }
+  .self-chip .seat-name, .seat-top .seat-name { max-width: 140px; }
   .seat-role { display: none; }
   .table-mid { grid-template-columns: 58px minmax(0, 1fr) 58px; gap: 3px; }
   .seat-backs.vertical { max-width: 54px; }
@@ -933,7 +1010,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .compass-wall { font-size: 0.66rem; }
   .turn-banner { font-size: 0.62rem; }
 
-  .dq-btn, .claim-btn, .tool-btn { min-height: 44px; }
+  .dq-btn, .claim-btn, .tool-btn, .status-pill { min-height: 44px; }
+  .result-close-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .result-title { padding: 0 46px; }
 
   /* Two-row spacious mobile hand (13-14 tiles, zero horizontal overflow!) */
   .player-hand { flex-direction: column; align-items: center; gap: 5px; padding: 8px 0 2px; min-height: 122px; }
@@ -980,7 +1059,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
     <header class="topbar">
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
-        <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
+        <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
         <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
@@ -1053,7 +1132,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
                 </div>
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
-              <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="Your discards"></div>
+              <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="South discards"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-right" data-seat="3">
@@ -1102,7 +1181,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <div class="self-zone">
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">South (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="void-badge" id="seat0Void" hidden></span>
@@ -1130,6 +1209,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <!-- End-of-Round Showdown & Audit Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultDismissBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -1208,7 +1288,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false" data-text="evalOff">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect Swap-Three, Dingque void choice, shanten, ukeire, and void-aware risk.</p>
@@ -1551,10 +1631,12 @@ const messages = {
     "tabRecord": "Record",
     "tabEval": "Eval",
     "you": "You",
+    "south": "South",
     "west": "West",
     "north": "North",
     "east": "East",
     "seatLabel": "Seat {n}",
+    "seatYou": "{seat} (You)",
     "human": "Human",
     "ai": "AI",
     "dealerMark": "D",
@@ -1821,10 +1903,12 @@ const messages = {
     "tabRecord": "紀錄",
     "tabEval": "評估",
     "you": "你",
+    "south": "南家",
     "west": "西家",
     "north": "北家",
     "east": "東家",
     "seatLabel": "座位 {n}",
+    "seatYou": "{seat}（你）",
     "human": "真人",
     "ai": "AI",
     "dealerMark": "莊",
@@ -2091,10 +2175,12 @@ const messages = {
     "tabRecord": "记录",
     "tabEval": "评估",
     "you": "你",
+    "south": "南家",
     "west": "西家",
     "north": "北家",
     "east": "东家",
     "seatLabel": "座位 {n}",
+    "seatYou": "{seat}（你）",
     "human": "真人",
     "ai": "AI",
     "dealerMark": "庄",
@@ -2290,21 +2376,21 @@ const messages = {
 
 // Populate remaining 15 locales via structured overrides over English base so every single key is non-empty and localized!
 const EXTRA_LOCALES = {
-  "ja": { name: "日本語", language: "言語", auto: "自動", help: "ヘルプ", close: "閉じる", appTitle: "四川血戦到底麻雀", modeSolo: "AI 対戦", modeLocal: "同じ端末で対戦", modeP2P: "オンライン P2P", share: "共有", discard: "打牌", zimo: "ツモ", hu: "ロン", pong: "ポン", kong: "カン", pass: "パス", hint: "ヒント", deselect: "解除", undo: "↶ 戻る", forward: "↷ 進む", evalBtn: "◎ 評価", newRound: "↺ 新局", nextHand: "次の局", modeMenu: "☰ モード", scoreboard: "スコア", resetScores: "リセット", trackerTitle: "27 種残り牌", moveRecord: "牌譜", recordIO: "保存／読込", puzzles: "問題集", evalTitle: "◎ 評価", tabTable: "卓", tabTracker: "残り牌", tabRecord: "牌譜", tabEval: "評価", suitMan: "萬", suitPin: "筒", suitSou: "索", voidMark: "欠{suit}", dirCw: "時計回り", dirCcw: "反時計回り", dirAcross: "対面", dirRandom: "ランダム", feedbackLink: "不具合報告・提案", moreApps: "TaiOne の他のアプリ ↗", checkUpdate: "更新を確認してインストール", browserUpdates: "ページを開くと自動で更新を確認します。", download: "オフライン HTML を保存", author: "TaiOne は「台湾」と同じ響きです。小さなツールが少しでも役に立てば嬉しいです。" },
-  "ko": { name: "한국어", language: "언어", auto: "자동", help: "도움말", close: "닫기", appTitle: "사천 혈전도저 마작", modeSolo: "AI 대전", modeLocal: "기기 공유 대전", modeP2P: "온라인 P2P", share: "공유", discard: "버리기", zimo: "쯔모", hu: "화료", pong: "펑", kong: "깡", pass: "패스", hint: "힌트", deselect: "해제", undo: "↶ 무르기", forward: "↷ 앞으로", evalBtn: "◎ 평가", newRound: "↺ 새 판", nextHand: "다음 판", modeMenu: "☰ 모드", scoreboard: "점수판", resetScores: "초기화", trackerTitle: "27종 잔여 패", moveRecord: "기보", recordIO: "저장/불러오기", puzzles: "문제", evalTitle: "◎ 평가", tabTable: "탁자", tabTracker: "잔여", tabRecord: "기록", tabEval: "평가", suitMan: "만", suitPin: "통", suitSou: "삭", voidMark: "결{suit}", dirCw: "시계", dirCcw: "반시계", dirAcross: "맞은편", dirRandom: "무작위", feedbackLink: "버그/제안 보내기", moreApps: "TaiOne의 다른 앱 보기 ↗", checkUpdate: "업데이트 확인 및 설치", browserUpdates: "페이지를 열 때 자동으로 업데이트를 확인합니다.", download: "오프라인 HTML 저장", author: "TaiOne은 대만(Taiwan)과 비슷한 발음입니다." },
-  "es": { name: "Español", language: "Idioma", auto: "Automático", help: "Ayuda", close: "Cerrar", appTitle: "Mahjong de Sichuan", modeSolo: "Solo vs IA", modeLocal: "Pasar y jugar", modeP2P: "P2P en línea", share: "Compartir", discard: "Descartar", zimo: "Auto-robo", hu: "Ganar", pong: "Pong", kong: "Kong", pass: "Pasar", hint: "Pista", deselect: "Limpiar", undo: "↶ Deshacer", forward: "↷ Avanzar", evalBtn: "◎ Evaluar", newRound: "↺ Nueva", nextHand: "Siguiente", modeMenu: "☰ Modo", scoreboard: "Marcador", resetScores: "Reiniciar", trackerTitle: "Rastreador 27", moveRecord: "Registro", recordIO: "Guardar/Cargar", puzzles: "Problemas", evalTitle: "◎ Evaluación", tabTable: "Mesa", tabTracker: "Fichas", tabRecord: "Registro", tabEval: "Eval.", feedbackLink: "Informar problema / idea", moreApps: "Ver otras apps de TaiOne ↗", checkUpdate: "Buscar actualizaciones e instalar", browserUpdates: "El navegador busca actualizaciones al abrir esta página.", download: "Descargar HTML sin conexión", author: "TaiOne suena como Taiwán." },
-  "pt": { name: "Português", language: "Idioma", auto: "Automático", help: "Ajuda", close: "Fechar", appTitle: "Mahjong de Sichuan", modeSolo: "Solo vs IA", modeLocal: "Passar e jogar", modeP2P: "P2P online", share: "Compartilhar", discard: "Descartar", zimo: "Compra própria", hu: "Vencer", pong: "Pong", kong: "Kong", pass: "Passar", hint: "Dica", deselect: "Limpar", undo: "↶ Desfazer", forward: "↷ Avançar", evalBtn: "◎ Avaliar", newRound: "↺ Nova", nextHand: "Próxima", modeMenu: "☰ Modo", scoreboard: "Placar", resetScores: "Zerar", trackerTitle: "Rastreador 27", moveRecord: "Registro", recordIO: "Salvar/Carregar", puzzles: "Desafios", evalTitle: "◎ Avaliação", tabTable: "Mesa", tabTracker: "Peças", tabRecord: "Registro", tabEval: "Aval.", feedbackLink: "Relatar problema / ideia", moreApps: "Ver outros apps da TaiOne ↗", checkUpdate: "Verificar atualizações e instalar", browserUpdates: "O navegador verifica atualizações ao abrir esta página.", download: "Baixar HTML offline", author: "TaiOne soa como Taiwan." },
-  "fr": { name: "Français", language: "Langue", auto: "Automatique", help: "Aide", close: "Fermer", appTitle: "Mahjong du Sichuan", modeSolo: "Solo vs IA", modeLocal: "Tour par tour", modeP2P: "P2P en ligne", share: "Partager", discard: "Défausser", zimo: "Pioche gagnante", hu: "Gagner", pong: "Pong", kong: "Kong", pass: "Passer", hint: "Indice", deselect: "Effacer", undo: "↶ Annuler", forward: "↷ Avancer", evalBtn: "◎ Éval.", newRound: "↺ Nouvelle", nextHand: "Suivante", modeMenu: "☰ Mode", scoreboard: "Scores", resetScores: "Réinitialiser", trackerTitle: "Suivi 27 tuiles", moveRecord: "Historique", recordIO: "Sauv./Charger", puzzles: "Exercices", evalTitle: "◎ Évaluation", tabTable: "Table", tabTracker: "Tuiles", tabRecord: "Journal", tabEval: "Éval.", feedbackLink: "Signaler un problème / idée", moreApps: "Autres apps par TaiOne ↗", checkUpdate: "Vérifier les mises à jour", browserUpdates: "Le navigateur vérifie les mises à jour à l'ouverture.", download: "Télécharger HTML hors ligne", author: "TaiOne se prononce comme Taïwan." },
-  "de": { name: "Deutsch", language: "Sprache", auto: "Automatisch", help: "Hilfe", close: "Schließen", appTitle: "Blutiges Sichuan-Mahjong", modeSolo: "Solo vs KI", modeLocal: "Weitergeben", modeP2P: "Online-P2P", share: "Teilen", discard: "Ablegen", zimo: "Selbstzug", hu: "Sieg", pong: "Pong", kong: "Kong", pass: "Passen", hint: "Hinweis", deselect: "Leeren", undo: "↶ Zurück", forward: "↷ Vorwärts", evalBtn: "◎ Analyse", newRound: "↺ Neu", nextHand: "Nächste Runde", modeMenu: "☰ Modus", scoreboard: "Punkte", resetScores: "Zurücksetzen", trackerTitle: "27-Stein-Zähler", moveRecord: "Protokoll", recordIO: "Speichern/Laden", puzzles: "Rätsel", evalTitle: "◎ Analyse", tabTable: "Tisch", tabTracker: "Steine", tabRecord: "Verlauf", tabEval: "Analyse", feedbackLink: "Problem / Vorschlag melden", moreApps: "Weitere Apps von TaiOne ↗", checkUpdate: "Nach Updates suchen und installieren", browserUpdates: "Der Browser prüft beim Öffnen automatisch auf Updates.", download: "Offline-HTML herunterladen", author: "TaiOne klingt wie Taiwan." },
-  "it": { name: "Italiano", language: "Lingua", auto: "Automatico", help: "Aiuto", close: "Chiudi", appTitle: "Mahjong del Sichuan", modeSolo: "Solo vs IA", modeLocal: "Passa e gioca", modeP2P: "P2P online", share: "Condividi", discard: "Scarta", zimo: "Autopesca", hu: "Vinci", pong: "Pong", kong: "Kong", pass: "Passa", hint: "Suggerimento", deselect: "Deseleziona", undo: "↶ Annulla", forward: "↷ Avanti", evalBtn: "◎ Valuta", newRound: "↺ Nuova", nextHand: "Prossima", modeMenu: "☰ Modalità", scoreboard: "Punteggio", resetScores: "Azzera", trackerTitle: "Traccia 27", moveRecord: "Registro", recordIO: "Salva/Carica", puzzles: "Puzzle", evalTitle: "◎ Valutazione", tabTable: "Tavolo", tabTracker: "Tessere", tabRecord: "Registro", tabEval: "Valuta", feedbackLink: "Segnala problema / idea", moreApps: "Altre app di TaiOne ↗", checkUpdate: "Cerca aggiornamenti e installa", browserUpdates: "Il browser controlla gli aggiornamenti all'apertura.", download: "Scarica HTML offline", author: "TaiOne ricorda Taiwan." },
-  "ru": { name: "Русский", language: "Язык", auto: "Авто", help: "Справка", close: "Закрыть", appTitle: "Сычуаньский маджонг", modeSolo: "Соло против ИИ", modeLocal: "На одном экране", modeP2P: "Онлайн P2P", share: "Поделиться", discard: "Сброс", zimo: "Самовзятие", hu: "Победа", pong: "Понг", kong: "Конг", pass: "Пас", hint: "Подсказка", deselect: "Снять", undo: "↶ Назад", forward: "↷ Вперёд", evalBtn: "◎ Оценка", newRound: "↺ Новая", nextHand: "След. раунд", modeMenu: "☰ Режим", scoreboard: "Счёт", resetScores: "Сбросить", trackerTitle: "Учёт 27 плиток", moveRecord: "Запись", recordIO: "Сохр./Загр.", puzzles: "Задачи", evalTitle: "◎ Оценка", tabTable: "Стол", tabTracker: "Учёт", tabRecord: "Ходы", tabEval: "Оценка", feedbackLink: "Сообщить о проблеме / идее", moreApps: "Другие приложения TaiOne ↗", checkUpdate: "Проверить обновления и установить", browserUpdates: "Браузер проверяет обновления при открытии страницы.", download: "Скачать офлайн HTML", author: "TaiOne звучит как Тайвань." },
-  "tr": { name: "Türkçe", language: "Dil", auto: "Otomatik", help: "Yardım", close: "Kapat", appTitle: "Siçuan Mahjong", modeSolo: "YZ'ye karşı", modeLocal: "Sıralı oyun", modeP2P: "Çevrimiçi P2P", share: "Paylaş", discard: "At", zimo: "Kendi çekiş", hu: "Kazan", pong: "Pong", kong: "Kong", pass: "Pas", hint: "İpucu", deselect: "Temizle", undo: "↶ Geri", forward: "↷ İleri", evalBtn: "◎ Analiz", newRound: "↺ Yeni", nextHand: "Sonraki El", modeMenu: "☰ Mod", scoreboard: "Skor", resetScores: "Sıfırla", trackerTitle: "27 Taş Takibi", moveRecord: "Kayıt", recordIO: "Kaydet/Yükle", puzzles: "Bulmacalar", evalTitle: "◎ Analiz", tabTable: "Masa", tabTracker: "Taşlar", tabRecord: "Kayıt", tabEval: "Analiz", feedbackLink: "Sorun / öneri bildir", moreApps: "TaiOne'ın diğer uygulamaları ↗", checkUpdate: "Güncellemeleri denetle ve yükle", browserUpdates: "Tarayıcı açılışta güncellemeleri otomatik denetler.", download: "Çevrimdışı HTML indir", author: "TaiOne, Tayvan gibi okunur." },
-  "ar": { name: "العربية", language: "اللغة", auto: "تلقائي", help: "مساعدة", close: "إغلاق", appTitle: "ماجونغ سيتشوان", modeSolo: "ضد الذكاء", modeLocal: "لعب متناوب", modeP2P: "لعب P2P", share: "مشاركة", discard: "رمي", zimo: "سحب ذاتي", hu: "فوز", pong: "بونغ", kong: "كونغ", pass: "تمرير", hint: "تلميح", deselect: "مسح", undo: "↶ تراجع", forward: "↷ تقدم", evalBtn: "◎ تقييم", newRound: "↺ جولة جديدة", nextHand: "الجولة التالية", modeMenu: "☰ الوضع", scoreboard: "النتائج", resetScores: "تصفير", trackerTitle: "تتبع 27 قطعة", moveRecord: "السجل", recordIO: "حفظ/تحميل", puzzles: "ألغاز", evalTitle: "◎ التقييم", tabTable: "الطاولة", tabTracker: "القطع", tabRecord: "السجل", tabEval: "تقييم", feedbackLink: "إبلاغ عن مشكلة / اقتراح", moreApps: "تطبيقات أخرى من TaiOne ↗", checkUpdate: "التحقق من التحديثات والتثبيت", browserUpdates: "يتحقق المتصفح من التحديثات عند فتح الصفحة.", download: "تنزيل HTML دون اتصال", author: "اسم TaiOne يشبه نطق تايوان." },
-  "hi": { name: "हिन्दी", language: "भाषा", auto: "स्वतः", help: "मदद", close: "बंद करें", appTitle: "सिचुआन माहजोंग", modeSolo: "AI से मुकाबला", modeLocal: "पास एंड प्ले", modeP2P: "ऑनलाइन P2P", share: "साझा करें", discard: "छोड़ें", zimo: "स्वयं ड्रा", hu: "जीत", pong: "पोंग", kong: "कोंग", pass: "पास", hint: "संकेत", deselect: "हटाएँ", undo: "↶ वापस", forward: "↷ आगे", evalBtn: "◎ मूल्यांकन", newRound: "↺ नया", nextHand: "अगला दौर", modeMenu: "☰ मोड", scoreboard: "स्कोरबोर्ड", resetScores: "रीसेट", trackerTitle: "27-टाइल ट्रैकर", moveRecord: "रिकॉर्ड", recordIO: "सेव/लोड", puzzles: "पहेलियाँ", evalTitle: "◎ मूल्यांकन", tabTable: "मेज़", tabTracker: "टाइल", tabRecord: "रिकॉर्ड", tabEval: "जाँच", feedbackLink: "समस्या / सुझाव भेजें", moreApps: "TaiOne के अन्य ऐप देखें ↗", checkUpdate: "अपडेट जाँचें और इंस्टॉल करें", browserUpdates: "पेज खोलने पर ब्राउज़र स्वतः अपडेट जाँचता है।", download: "ऑफ़लाइन HTML डाउनलोड करें", author: "TaiOne ताइवान की तरह सुनाई देता है।" },
-  "bn": { name: "বাংলা", language: "ভাষা", auto: "স্বয়ংক্রিয়", help: "সহায়তা", close: "বন্ধ করুন", appTitle: "সিচুয়ান মাহজং", modeSolo: "AI এর সাথে", modeLocal: "পাস অ্যান্ড প্লে", modeP2P: "অনলাইন P2P", share: "শেয়ার", discard: "ফেলুন", zimo: "নিজ ড্র", hu: "জয়", pong: "পং", kong: "কং", pass: "পাস", hint: "ইঙ্গিত", deselect: "মুছুন", undo: "↶ পিছনে", forward: "↷ সামনে", evalBtn: "◎ মূল্যায়ন", newRound: "↺ নতুন", nextHand: "পরের রাউন্ড", modeMenu: "☰ মোড", scoreboard: "স্কোর", resetScores: "রিসেট", trackerTitle: "২৭-টাইল ট্র্যাকার", moveRecord: "রেকর্ড", recordIO: "সংরক্ষণ/লোড", puzzles: "ধাঁধা", evalTitle: "◎ মূল্যায়ন", tabTable: "টেবিল", tabTracker: "টাইল", tabRecord: "রেকর্ড", tabEval: "যাচাই", feedbackLink: "সমস্যা / পরামর্শ জানান", moreApps: "TaiOne-এর অন্য অ্যাপ দেখুন ↗", checkUpdate: "আপডেট পরীক্ষা ও ইনস্টল করুন", browserUpdates: "পেজ খুললে ব্রাউজার স্বয়ংক্রিয়ভাবে আপডেট পরীক্ষা করে।", download: "অফলাইন HTML ডাউনলোড", author: "TaiOne শুনতে তাইওয়ানের মতো।" },
-  "id": { name: "Bahasa Indonesia", language: "Bahasa", auto: "Otomatis", help: "Bantuan", close: "Tutup", appTitle: "Mahjong Sichuan", modeSolo: "Solo vs AI", modeLocal: "Gantian Layar", modeP2P: "P2P Daring", share: "Bagikan", discard: "Buang", zimo: "Tarik Sendiri", hu: "Menang", pong: "Pong", kong: "Kong", pass: "Lewat", hint: "Petunjuk", deselect: "Batal Pilih", undo: "↶ Urung", forward: "↷ Maju", evalBtn: "◎ Evaluasi", newRound: "↺ Baru", nextHand: "Ronde Berikutnya", modeMenu: "☰ Mode", scoreboard: "Skor", resetScores: "Reset", trackerTitle: "Pelacak 27 Bidak", moveRecord: "Catatan", recordIO: "Simpan/Muat", puzzles: "Latihan", evalTitle: "◎ Evaluasi", tabTable: "Meja", tabTracker: "Bidak", tabRecord: "Catatan", tabEval: "Evaluasi", feedbackLink: "Lapor masalah / saran", moreApps: "Aplikasi lain dari TaiOne ↗", checkUpdate: "Periksa pembaruan dan pasang", browserUpdates: "Peramban memeriksa pembaruan saat halaman dibuka.", download: "Unduh HTML luring", author: "TaiOne terdengar seperti Taiwan." },
-  "vi": { name: "Tiếng Việt", language: "Ngôn ngữ", auto: "Tự động", help: "Trợ giúp", close: "Đóng", appTitle: "Mạt chược Tứ Xuyên", modeSolo: "Đấu AI", modeLocal: "Chuyền máy", modeP2P: "P2P trực tuyến", share: "Chia sẻ", discard: "Đánh", zimo: "Tự bốc", hu: "Ù", pong: "Pông", kong: "Kông", pass: "Bỏ qua", hint: "Gợi ý", deselect: "Bỏ chọn", undo: "↶ Lùi", forward: "↷ Tiến", evalBtn: "◎ Đánh giá", newRound: "↺ Ván mới", nextHand: "Ván tiếp", modeMenu: "☰ Chế độ", scoreboard: "Bảng điểm", resetScores: "Đặt lại", trackerTitle: "Theo dõi 27 quân", moveRecord: "Ghi chép", recordIO: "Lưu/Tải", puzzles: "Thế cờ", evalTitle: "◎ Đánh giá", tabTable: "Bàn", tabTracker: "Quân", tabRecord: "Ghi chép", tabEval: "Đánh giá", feedbackLink: "Báo lỗi / góp ý", moreApps: "Xem ứng dụng khác của TaiOne ↗", checkUpdate: "Kiểm tra cập nhật và cài đặt", browserUpdates: "Trình duyệt kiểm tra cập nhật khi mở trang.", download: "Tải HTML ngoại tuyến", author: "TaiOne đọc giống Đài Loan (Taiwan)." },
-  "th": { name: "ไทย", language: "ภาษา", auto: "อัตโนมัติ", help: "วิธีใช้", close: "ปิด", appTitle: "ไพ่นกกระจอกเสฉวน", modeSolo: "เล่นกับ AI", modeLocal: "ผลัดกันเล่น", modeP2P: "ออนไลน์ P2P", share: "แชร์", discard: "ทิ้งไพ่", zimo: "จั่วเอง", hu: "น็อก", pong: "ปอง", kong: "กอง", pass: "ผ่าน", hint: "คำใบ้", deselect: "ล้าง", undo: "↶ ย้อนกลับ", forward: "↷ เดินหน้า", evalBtn: "◎ ประเมิน", newRound: "↺ ตาใหม่", nextHand: "ตาถัดไป", modeMenu: "☰ โหมด", scoreboard: "คะแนน", resetScores: "รีเซ็ต", trackerTitle: "นับไพ่ 27 แบบ", moveRecord: "บันทึก", recordIO: "บันทึก/โหลด", puzzles: "โจทย์", evalTitle: "◎ ประเมิน", tabTable: "โต๊ะ", tabTracker: "นับไพ่", tabRecord: "บันทึก", tabEval: "ประเมิน", feedbackLink: "แจ้งปัญหา / เสนอแนะ", moreApps: "ดูแอปอื่นของ TaiOne ↗", checkUpdate: "ตรวจหาอัปเดตและติดตั้ง", browserUpdates: "เบราว์เซอร์ตรวจอัปเดตอัตโนมัติเมื่อเปิดหน้า", download: "ดาวน์โหลด HTML ออฟไลน์", author: "TaiOne ออกเสียงคล้ายไต้หวัน (Taiwan)" }
+  "ja": { name: "日本語", language: "言語", auto: "自動", help: "ヘルプ", close: "閉じる", appTitle: "四川血戦到底麻雀", modeSolo: "AI 対戦", modeLocal: "同じ端末で対戦", modeP2P: "オンライン P2P", share: "共有", discard: "打牌", zimo: "ツモ", hu: "ロン", pong: "ポン", kong: "カン", pass: "パス", hint: "ヒント", deselect: "解除", undo: "↶ 戻る", forward: "↷ 進む", evalBtn: "◎ 評価", newRound: "↺ 新局", nextHand: "次の局", modeMenu: "☰ モード", scoreboard: "スコア", resetScores: "リセット", trackerTitle: "27 種残り牌", moveRecord: "牌譜", recordIO: "保存／読込", puzzles: "問題集", evalTitle: "◎ 評価", tabTable: "卓", tabTracker: "残り牌", tabRecord: "牌譜", tabEval: "評価", you: "あなた", south: "南家", west: "西家", north: "北家", east: "東家", seatLabel: "席 {n}", seatYou: "{seat}（あなた）", suitMan: "萬", suitPin: "筒", suitSou: "索", voidMark: "欠{suit}", dirCw: "時計回り", dirCcw: "反時計回り", dirAcross: "対面", dirRandom: "ランダム", feedbackLink: "不具合報告・提案", moreApps: "TaiOne の他のアプリ ↗", checkUpdate: "更新を確認してインストール", browserUpdates: "ページを開くと自動で更新を確認します。", download: "オフライン HTML を保存", author: "TaiOne は「台湾」と同じ響きです。小さなツールが少しでも役に立てば嬉しいです。" },
+  "ko": { name: "한국어", language: "언어", auto: "자동", help: "도움말", close: "닫기", appTitle: "사천 혈전도저 마작", modeSolo: "AI 대전", modeLocal: "기기 공유 대전", modeP2P: "온라인 P2P", share: "공유", discard: "버리기", zimo: "쯔모", hu: "화료", pong: "펑", kong: "깡", pass: "패스", hint: "힌트", deselect: "해제", undo: "↶ 무르기", forward: "↷ 앞으로", evalBtn: "◎ 평가", newRound: "↺ 새 판", nextHand: "다음 판", modeMenu: "☰ 모드", scoreboard: "점수판", resetScores: "초기화", trackerTitle: "27종 잔여 패", moveRecord: "기보", recordIO: "저장/불러오기", puzzles: "문제", evalTitle: "◎ 평가", tabTable: "탁자", tabTracker: "잔여", tabRecord: "기록", tabEval: "평가", you: "나", south: "남가", west: "서가", north: "북가", east: "동가", seatLabel: "좌석 {n}", seatYou: "{seat} (나)", suitMan: "만", suitPin: "통", suitSou: "삭", voidMark: "결{suit}", dirCw: "시계", dirCcw: "반시계", dirAcross: "맞은편", dirRandom: "무작위", feedbackLink: "버그/제안 보내기", moreApps: "TaiOne의 다른 앱 보기 ↗", checkUpdate: "업데이트 확인 및 설치", browserUpdates: "페이지를 열 때 자동으로 업데이트를 확인합니다.", download: "오프라인 HTML 저장", author: "TaiOne은 대만(Taiwan)과 비슷한 발음입니다." },
+  "es": { name: "Español", language: "Idioma", auto: "Automático", help: "Ayuda", close: "Cerrar", appTitle: "Mahjong de Sichuan", modeSolo: "Solo vs IA", modeLocal: "Pasar y jugar", modeP2P: "P2P en línea", share: "Compartir", discard: "Descartar", zimo: "Auto-robo", hu: "Ganar", pong: "Pong", kong: "Kong", pass: "Pasar", hint: "Pista", deselect: "Limpiar", undo: "↶ Deshacer", forward: "↷ Avanzar", evalBtn: "◎ Evaluar", newRound: "↺ Nueva", nextHand: "Siguiente", modeMenu: "☰ Modo", scoreboard: "Marcador", resetScores: "Reiniciar", trackerTitle: "Rastreador 27", moveRecord: "Registro", recordIO: "Guardar/Cargar", puzzles: "Problemas", evalTitle: "◎ Evaluación", tabTable: "Mesa", tabTracker: "Fichas", tabRecord: "Registro", tabEval: "Eval.", you: "Tú", south: "Sur", west: "Oeste", north: "Norte", east: "Este", seatLabel: "Asiento {n}", seatYou: "{seat} (Tú)", feedbackLink: "Informar problema / idea", moreApps: "Ver otras apps de TaiOne ↗", checkUpdate: "Buscar actualizaciones e instalar", browserUpdates: "El navegador busca actualizaciones al abrir esta página.", download: "Descargar HTML sin conexión", author: "TaiOne suena como Taiwán." },
+  "pt": { name: "Português", language: "Idioma", auto: "Automático", help: "Ajuda", close: "Fechar", appTitle: "Mahjong de Sichuan", modeSolo: "Solo vs IA", modeLocal: "Passar e jogar", modeP2P: "P2P online", share: "Compartilhar", discard: "Descartar", zimo: "Compra própria", hu: "Vencer", pong: "Pong", kong: "Kong", pass: "Passar", hint: "Dica", deselect: "Limpar", undo: "↶ Desfazer", forward: "↷ Avançar", evalBtn: "◎ Avaliar", newRound: "↺ Nova", nextHand: "Próxima", modeMenu: "☰ Modo", scoreboard: "Placar", resetScores: "Zerar", trackerTitle: "Rastreador 27", moveRecord: "Registro", recordIO: "Salvar/Carregar", puzzles: "Desafios", evalTitle: "◎ Avaliação", tabTable: "Mesa", tabTracker: "Peças", tabRecord: "Registro", tabEval: "Aval.", you: "Você", south: "Sul", west: "Oeste", north: "Norte", east: "Leste", seatLabel: "Assento {n}", seatYou: "{seat} (Você)", feedbackLink: "Relatar problema / ideia", moreApps: "Ver outros apps da TaiOne ↗", checkUpdate: "Verificar atualizações e instalar", browserUpdates: "O navegador verifica atualizações ao abrir esta página.", download: "Baixar HTML offline", author: "TaiOne soa como Taiwan." },
+  "fr": { name: "Français", language: "Langue", auto: "Automatique", help: "Aide", close: "Fermer", appTitle: "Mahjong du Sichuan", modeSolo: "Solo vs IA", modeLocal: "Tour par tour", modeP2P: "P2P en ligne", share: "Partager", discard: "Défausser", zimo: "Pioche gagnante", hu: "Gagner", pong: "Pong", kong: "Kong", pass: "Passer", hint: "Indice", deselect: "Effacer", undo: "↶ Annuler", forward: "↷ Avancer", evalBtn: "◎ Éval.", newRound: "↺ Nouvelle", nextHand: "Suivante", modeMenu: "☰ Mode", scoreboard: "Scores", resetScores: "Réinitialiser", trackerTitle: "Suivi 27 tuiles", moveRecord: "Historique", recordIO: "Sauv./Charger", puzzles: "Exercices", evalTitle: "◎ Évaluation", tabTable: "Table", tabTracker: "Tuiles", tabRecord: "Journal", tabEval: "Éval.", you: "Vous", south: "Sud", west: "Ouest", north: "Nord", east: "Est", seatLabel: "Siège {n}", seatYou: "{seat} (Vous)", feedbackLink: "Signaler un problème / idée", moreApps: "Autres apps par TaiOne ↗", checkUpdate: "Vérifier les mises à jour", browserUpdates: "Le navigateur vérifie les mises à jour à l'ouverture.", download: "Télécharger HTML hors ligne", author: "TaiOne se prononce comme Taïwan." },
+  "de": { name: "Deutsch", language: "Sprache", auto: "Automatisch", help: "Hilfe", close: "Schließen", appTitle: "Blutiges Sichuan-Mahjong", modeSolo: "Solo vs KI", modeLocal: "Weitergeben", modeP2P: "Online-P2P", share: "Teilen", discard: "Ablegen", zimo: "Selbstzug", hu: "Sieg", pong: "Pong", kong: "Kong", pass: "Passen", hint: "Hinweis", deselect: "Leeren", undo: "↶ Zurück", forward: "↷ Vorwärts", evalBtn: "◎ Analyse", newRound: "↺ Neu", nextHand: "Nächste Runde", modeMenu: "☰ Modus", scoreboard: "Punkte", resetScores: "Zurücksetzen", trackerTitle: "27-Stein-Zähler", moveRecord: "Protokoll", recordIO: "Speichern/Laden", puzzles: "Rätsel", evalTitle: "◎ Analyse", tabTable: "Tisch", tabTracker: "Steine", tabRecord: "Verlauf", tabEval: "Analyse", you: "Du", south: "Süd", west: "West", north: "Nord", east: "Ost", seatLabel: "Platz {n}", seatYou: "{seat} (Du)", feedbackLink: "Problem / Vorschlag melden", moreApps: "Weitere Apps von TaiOne ↗", checkUpdate: "Nach Updates suchen und installieren", browserUpdates: "Der Browser prüft beim Öffnen automatisch auf Updates.", download: "Offline-HTML herunterladen", author: "TaiOne klingt wie Taiwan." },
+  "it": { name: "Italiano", language: "Lingua", auto: "Automatico", help: "Aiuto", close: "Chiudi", appTitle: "Mahjong del Sichuan", modeSolo: "Solo vs IA", modeLocal: "Passa e gioca", modeP2P: "P2P online", share: "Condividi", discard: "Scarta", zimo: "Autopesca", hu: "Vinci", pong: "Pong", kong: "Kong", pass: "Passa", hint: "Suggerimento", deselect: "Deseleziona", undo: "↶ Annulla", forward: "↷ Avanti", evalBtn: "◎ Valuta", newRound: "↺ Nuova", nextHand: "Prossima", modeMenu: "☰ Modalità", scoreboard: "Punteggio", resetScores: "Azzera", trackerTitle: "Traccia 27", moveRecord: "Registro", recordIO: "Salva/Carica", puzzles: "Puzzle", evalTitle: "◎ Valutazione", tabTable: "Tavolo", tabTracker: "Tessere", tabRecord: "Registro", tabEval: "Valuta", you: "Tu", south: "Sud", west: "Ovest", north: "Nord", east: "Est", seatLabel: "Posto {n}", seatYou: "{seat} (Tu)", feedbackLink: "Segnala problema / idea", moreApps: "Altre app di TaiOne ↗", checkUpdate: "Cerca aggiornamenti e installa", browserUpdates: "Il browser controlla gli aggiornamenti all'apertura.", download: "Scarica HTML offline", author: "TaiOne ricorda Taiwan." },
+  "ru": { name: "Русский", language: "Язык", auto: "Авто", help: "Справка", close: "Закрыть", appTitle: "Сычуаньский маджонг", modeSolo: "Соло против ИИ", modeLocal: "На одном экране", modeP2P: "Онлайн P2P", share: "Поделиться", discard: "Сброс", zimo: "Самовзятие", hu: "Победа", pong: "Понг", kong: "Конг", pass: "Пас", hint: "Подсказка", deselect: "Снять", undo: "↶ Назад", forward: "↷ Вперёд", evalBtn: "◎ Оценка", newRound: "↺ Новая", nextHand: "След. раунд", modeMenu: "☰ Режим", scoreboard: "Счёт", resetScores: "Сбросить", trackerTitle: "Учёт 27 плиток", moveRecord: "Запись", recordIO: "Сохр./Загр.", puzzles: "Задачи", evalTitle: "◎ Оценка", tabTable: "Стол", tabTracker: "Учёт", tabRecord: "Ходы", tabEval: "Оценка", you: "Вы", south: "Юг", west: "Запад", north: "Север", east: "Восток", seatLabel: "Место {n}", seatYou: "{seat} (Вы)", feedbackLink: "Сообщить о проблеме / идее", moreApps: "Другие приложения TaiOne ↗", checkUpdate: "Проверить обновления и установить", browserUpdates: "Браузер проверяет обновления при открытии страницы.", download: "Скачать офлайн HTML", author: "TaiOne звучит как Тайвань." },
+  "tr": { name: "Türkçe", language: "Dil", auto: "Otomatik", help: "Yardım", close: "Kapat", appTitle: "Siçuan Mahjong", modeSolo: "YZ'ye karşı", modeLocal: "Sıralı oyun", modeP2P: "Çevrimiçi P2P", share: "Paylaş", discard: "At", zimo: "Kendi çekiş", hu: "Kazan", pong: "Pong", kong: "Kong", pass: "Pas", hint: "İpucu", deselect: "Temizle", undo: "↶ Geri", forward: "↷ İleri", evalBtn: "◎ Analiz", newRound: "↺ Yeni", nextHand: "Sonraki El", modeMenu: "☰ Mod", scoreboard: "Skor", resetScores: "Sıfırla", trackerTitle: "27 Taş Takibi", moveRecord: "Kayıt", recordIO: "Kaydet/Yükle", puzzles: "Bulmacalar", evalTitle: "◎ Analiz", tabTable: "Masa", tabTracker: "Taşlar", tabRecord: "Kayıt", tabEval: "Analiz", you: "Sen", south: "Güney", west: "Batı", north: "Kuzey", east: "Doğu", seatLabel: "Koltuk {n}", seatYou: "{seat} (Sen)", feedbackLink: "Sorun / öneri bildir", moreApps: "TaiOne'ın diğer uygulamaları ↗", checkUpdate: "Güncellemeleri denetle ve yükle", browserUpdates: "Tarayıcı açılışta güncellemeleri otomatik denetler.", download: "Çevrimdışı HTML indir", author: "TaiOne, Tayvan gibi okunur." },
+  "ar": { name: "العربية", language: "اللغة", auto: "تلقائي", help: "مساعدة", close: "إغلاق", appTitle: "ماجونغ سيتشوان", modeSolo: "ضد الذكاء", modeLocal: "لعب متناوب", modeP2P: "لعب P2P", share: "مشاركة", discard: "رمي", zimo: "سحب ذاتي", hu: "فوز", pong: "بونغ", kong: "كونغ", pass: "تمرير", hint: "تلميح", deselect: "مسح", undo: "↶ تراجع", forward: "↷ تقدم", evalBtn: "◎ تقييم", newRound: "↺ جولة جديدة", nextHand: "الجولة التالية", modeMenu: "☰ الوضع", scoreboard: "النتائج", resetScores: "تصفير", trackerTitle: "تتبع 27 قطعة", moveRecord: "السجل", recordIO: "حفظ/تحميل", puzzles: "ألغاز", evalTitle: "◎ التقييم", tabTable: "الطاولة", tabTracker: "القطع", tabRecord: "السجل", tabEval: "تقييم", you: "أنت", south: "الجنوب", west: "الغرب", north: "الشمال", east: "الشرق", seatLabel: "مقعد {n}", seatYou: "{seat} (أنت)", feedbackLink: "إبلاغ عن مشكلة / اقتراح", moreApps: "تطبيقات أخرى من TaiOne ↗", checkUpdate: "التحقق من التحديثات والتثبيت", browserUpdates: "يتحقق المتصفح من التحديثات عند فتح الصفحة.", download: "تنزيل HTML دون اتصال", author: "اسم TaiOne يشبه نطق تايوان." },
+  "hi": { name: "हिन्दी", language: "भाषा", auto: "स्वतः", help: "मदद", close: "बंद करें", appTitle: "सिचुआन माहजोंग", modeSolo: "AI से मुकाबला", modeLocal: "पास एंड प्ले", modeP2P: "ऑनलाइन P2P", share: "साझा करें", discard: "छोड़ें", zimo: "स्वयं ड्रा", hu: "जीत", pong: "पोंग", kong: "कोंग", pass: "पास", hint: "संकेत", deselect: "हटाएँ", undo: "↶ वापस", forward: "↷ आगे", evalBtn: "◎ मूल्यांकन", newRound: "↺ नया", nextHand: "अगला दौर", modeMenu: "☰ मोड", scoreboard: "स्कोरबोर्ड", resetScores: "रीसेट", trackerTitle: "27-टाइल ट्रैकर", moveRecord: "रिकॉर्ड", recordIO: "सेव/लोड", puzzles: "पहेलियाँ", evalTitle: "◎ मूल्यांकन", tabTable: "मेज़", tabTracker: "टाइल", tabRecord: "रिकॉर्ड", tabEval: "जाँच", you: "आप", south: "दक्षिण", west: "पश्चिम", north: "उत्तर", east: "पूर्व", seatLabel: "सीट {n}", seatYou: "{seat} (आप)", feedbackLink: "समस्या / सुझाव भेजें", moreApps: "TaiOne के अन्य ऐप देखें ↗", checkUpdate: "अपडेट जाँचें और इंस्टॉल करें", browserUpdates: "पेज खोलने पर ब्राउज़र स्वतः अपडेट जाँचता है।", download: "ऑफ़लाइन HTML डाउनलोड करें", author: "TaiOne ताइवान की तरह सुनाई देता है।" },
+  "bn": { name: "বাংলা", language: "ভাষা", auto: "স্বয়ংক্রিয়", help: "সহায়তা", close: "বন্ধ করুন", appTitle: "সিচুয়ান মাহজং", modeSolo: "AI এর সাথে", modeLocal: "পাস অ্যান্ড প্লে", modeP2P: "অনলাইন P2P", share: "শেয়ার", discard: "ফেলুন", zimo: "নিজ ড্র", hu: "জয়", pong: "পং", kong: "কং", pass: "পাস", hint: "ইঙ্গিত", deselect: "মুছুন", undo: "↶ পিছনে", forward: "↷ সামনে", evalBtn: "◎ মূল্যায়ন", newRound: "↺ নতুন", nextHand: "পরের রাউন্ড", modeMenu: "☰ মোড", scoreboard: "স্কোর", resetScores: "রিসেট", trackerTitle: "২৭-টাইল ট্র্যাকার", moveRecord: "রেকর্ড", recordIO: "সংরক্ষণ/লোড", puzzles: "ধাঁধা", evalTitle: "◎ মূল্যায়ন", tabTable: "টেবিল", tabTracker: "টাইল", tabRecord: "রেকর্ড", tabEval: "যাচাই", you: "আপনি", south: "দক্ষিণ", west: "পশ্চিম", north: "উত্তর", east: "পূর্ব", seatLabel: "আসন {n}", seatYou: "{seat} (আপনি)", feedbackLink: "সমস্যা / পরামর্শ জানান", moreApps: "TaiOne-এর অন্য অ্যাপ দেখুন ↗", checkUpdate: "আপডেট পরীক্ষা ও ইনস্টল করুন", browserUpdates: "পেজ খুললে ব্রাউজার স্বয়ংক্রিয়ভাবে আপডেট পরীক্ষা করে।", download: "অফলাইন HTML ডাউনলোড", author: "TaiOne শুনতে তাইওয়ানের মতো।" },
+  "id": { name: "Bahasa Indonesia", language: "Bahasa", auto: "Otomatis", help: "Bantuan", close: "Tutup", appTitle: "Mahjong Sichuan", modeSolo: "Solo vs AI", modeLocal: "Gantian Layar", modeP2P: "P2P Daring", share: "Bagikan", discard: "Buang", zimo: "Tarik Sendiri", hu: "Menang", pong: "Pong", kong: "Kong", pass: "Lewat", hint: "Petunjuk", deselect: "Batal Pilih", undo: "↶ Urung", forward: "↷ Maju", evalBtn: "◎ Evaluasi", newRound: "↺ Baru", nextHand: "Ronde Berikutnya", modeMenu: "☰ Mode", scoreboard: "Skor", resetScores: "Reset", trackerTitle: "Pelacak 27 Bidak", moveRecord: "Catatan", recordIO: "Simpan/Muat", puzzles: "Latihan", evalTitle: "◎ Evaluasi", tabTable: "Meja", tabTracker: "Bidak", tabRecord: "Catatan", tabEval: "Evaluasi", you: "Anda", south: "Selatan", west: "Barat", north: "Utara", east: "Timur", seatLabel: "Kursi {n}", seatYou: "{seat} (Anda)", feedbackLink: "Lapor masalah / saran", moreApps: "Aplikasi lain dari TaiOne ↗", checkUpdate: "Periksa pembaruan dan pasang", browserUpdates: "Peramban memeriksa pembaruan saat halaman dibuka.", download: "Unduh HTML luring", author: "TaiOne terdengar seperti Taiwan." },
+  "vi": { name: "Tiếng Việt", language: "Ngôn ngữ", auto: "Tự động", help: "Trợ giúp", close: "Đóng", appTitle: "Mạt chược Tứ Xuyên", modeSolo: "Đấu AI", modeLocal: "Chuyền máy", modeP2P: "P2P trực tuyến", share: "Chia sẻ", discard: "Đánh", zimo: "Tự bốc", hu: "Ù", pong: "Pông", kong: "Kông", pass: "Bỏ qua", hint: "Gợi ý", deselect: "Bỏ chọn", undo: "↶ Lùi", forward: "↷ Tiến", evalBtn: "◎ Đánh giá", newRound: "↺ Ván mới", nextHand: "Ván tiếp", modeMenu: "☰ Chế độ", scoreboard: "Bảng điểm", resetScores: "Đặt lại", trackerTitle: "Theo dõi 27 quân", moveRecord: "Ghi chép", recordIO: "Lưu/Tải", puzzles: "Thế cờ", evalTitle: "◎ Đánh giá", tabTable: "Bàn", tabTracker: "Quân", tabRecord: "Ghi chép", tabEval: "Đánh giá", you: "Bạn", south: "Nam", west: "Tây", north: "Bắc", east: "Đông", seatLabel: "Ghế {n}", seatYou: "{seat} (Bạn)", feedbackLink: "Báo lỗi / góp ý", moreApps: "Xem ứng dụng khác của TaiOne ↗", checkUpdate: "Kiểm tra cập nhật và cài đặt", browserUpdates: "Trình duyệt kiểm tra cập nhật khi mở trang.", download: "Tải HTML ngoại tuyến", author: "TaiOne đọc giống Đài Loan (Taiwan)." },
+  "th": { name: "ไทย", language: "ภาษา", auto: "อัตโนมัติ", help: "วิธีใช้", close: "ปิด", appTitle: "ไพ่นกกระจอกเสฉวน", modeSolo: "เล่นกับ AI", modeLocal: "ผลัดกันเล่น", modeP2P: "ออนไลน์ P2P", share: "แชร์", discard: "ทิ้งไพ่", zimo: "จั่วเอง", hu: "น็อก", pong: "ปอง", kong: "กอง", pass: "ผ่าน", hint: "คำใบ้", deselect: "ล้าง", undo: "↶ ย้อนกลับ", forward: "↷ เดินหน้า", evalBtn: "◎ ประเมิน", newRound: "↺ ตาใหม่", nextHand: "ตาถัดไป", modeMenu: "☰ โหมด", scoreboard: "คะแนน", resetScores: "รีเซ็ต", trackerTitle: "นับไพ่ 27 แบบ", moveRecord: "บันทึก", recordIO: "บันทึก/โหลด", puzzles: "โจทย์", evalTitle: "◎ ประเมิน", tabTable: "โต๊ะ", tabTracker: "นับไพ่", tabRecord: "บันทึก", tabEval: "ประเมิน", you: "คุณ", south: "ใต้", west: "ตะวันตก", north: "เหนือ", east: "ตะวันออก", seatLabel: "ที่นั่ง {n}", seatYou: "{seat} (คุณ)", feedbackLink: "แจ้งปัญหา / เสนอแนะ", moreApps: "ดูแอปอื่นของ TaiOne ↗", checkUpdate: "ตรวจหาอัปเดตและติดตั้ง", browserUpdates: "เบราว์เซอร์ตรวจอัปเดตอัตโนมัติเมื่อเปิดหน้า", download: "ดาวน์โหลด HTML ออฟไลน์", author: "TaiOne ออกเสียงคล้ายไต้หวัน (Taiwan)" }
 };
 
 for (const [code, patch] of Object.entries(EXTRA_LOCALES)) {
@@ -6029,6 +6115,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       lvSel.value = String(prefs.aiLevel);
     }
 
+    const closeBtn = $('resultDismissBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+
     renderModeBadge();
     renderAll();
   }
@@ -6045,14 +6134,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (lvSel) lvSel.hidden = playMode !== 'solo';
   }
 
+  function seatCompassName(seat) {
+    return [t('south'), t('west'), t('north'), t('east')][seat] || t('seatLabel', { n: seat + 1 });
+  }
+
   function seatDisplayName(seat) {
+    const dir = seatCompassName(seat);
     if (playMode === 'p2p') {
-      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
-      if (seat === p2pSeat) return t('you');
-      return t('seatLabel', { n: seat + 1 });
+      if (p2pRole === 'spectator') return dir;
+      if (seat === p2pSeat) return t('seatYou', { seat: dir });
+      return dir;
     }
-    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
-    return [t('you'), t('west'), t('north'), t('east')][seat];
+    if (playMode === 'local') return dir;
+    return seat === 0 ? t('seatYou', { seat: dir }) : dir;
   }
 
   function isHumanSeat(seat) {
@@ -6207,7 +6301,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   function showPassCurtain(seat) {
     const c = $('passCurtain');
     if (!c) return;
-    $('curtainTitle').textContent = t('passCurtainTitle', { name: seatDisplayName(seat) });
+    $('curtainTitle').textContent = t('passCurtainTitle', { name: seatCompassName(seat) + ' · ' + t('seatLabel', { n: seat + 1 }) });
     $('curtainDesc').textContent = t('passCurtainDesc');
     c.hidden = false;
   }
@@ -6725,6 +6819,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     $('evalToggleBtn').setAttribute('aria-pressed', String(active));
     const pill = $('evalStatusTag');
     pill.classList.toggle('on', active);
+    pill.setAttribute('aria-pressed', String(active));
+    pill.disabled = !allowed;
     pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
 
     const body = $('evalBody');
@@ -7126,6 +7222,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     selectedTileUid = null;
     swapDraft = [];
     hintedTileUid = null;
+    const closeBtn = $('resultDismissBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+
     renderModeBadge();
     renderAll();
   }
@@ -7151,7 +7250,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   function renderSeatConfigBox() {
     const box = $('seatConfigBox');
     box.innerHTML = [0, 1, 2, 3].map(s =>
-      '<div class="seat-cfg-row"><span>' + t('seatLabel', { n: s + 1 }) + '</span>' +
+      '<div class="seat-cfg-row"><span>' + seatCompassName(s) + ' · ' + t('seatLabel', { n: s + 1 }) + '</span>' +
       '<select class="ctrl-select" data-seat-type="' + s + '">' +
       '<option value="human"' + (seatTypes[s] === 'human' ? ' selected' : '') + '>' + t('human') + '</option>' +
       '<option value="ai"' + (seatTypes[s] === 'ai' ? ' selected' : '') + '>' + t('ai') + '</option></select>' +
@@ -7265,6 +7364,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     activeTransport = transport;
     transport.start();
     if (opts.isHost) startNewHand({ rules: prefs.rules, useCrypto: true });
+    const closeBtn = $('resultDismissBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+
     renderModeBadge();
     renderAll();
   }
@@ -7438,6 +7540,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     $('redoBtn').addEventListener('click', handleRedo);
     $('mobUndoBtn').addEventListener('click', handleUndo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
+    $('evalStatusTag').addEventListener('click', toggleEval);
+    $('modeBadge').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
     $('newRoundBtn').addEventListener('click', requestNewRound);
     $('resultNextBtn').addEventListener('click', () => {
       const r = state.result || {};
@@ -7447,6 +7551,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         handNumber: r.nextHandNumber || 1,
         keepScores: true
       });
+    });
+    $('resultDismissBtn').addEventListener('click', () => {
+      resultDismissed = true;
+      $('roundResult').hidden = true;
+      renderActionsAndClaims();
     });
     $('resultReplayBtn').addEventListener('click', () => {
       resultDismissed = true;
