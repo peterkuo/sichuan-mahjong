@@ -260,21 +260,43 @@ try {
     lt.client.close();
   }
 
-  // ---- 5. Dual-tab local P2P ----
+  // ---- 5. Multi-tab local P2P (Host + Guest1 + Guest2 + Spectator) ----
   const host = await openTab(url + '?lang=en');
   const guest = await openTab(url + '?lang=en');
+  const guest2 = await openTab(url + '?lang=en');
+  const spec = await openTab(url + '?lang=en');
   watchErrors(host.client, 'p2p-host');
-  watchErrors(guest.client, 'p2p-guest');
+  watchErrors(guest.client, 'p2p-guest1');
+  watchErrors(guest2.client, 'p2p-guest2');
+  watchErrors(spec.client, 'p2p-spec');
   await wait(450);
   await host.client.eval(`window.ScmjApp.startLocalP2P({ isHost: true, roomCode: 'SC77', role: 'player' })`);
   await wait(1100);
   await guest.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'player' })`);
-  await wait(550);
+  await wait(450);
+  await guest2.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'player' })`);
+  await wait(450);
+  await spec.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'spectator' })`);
+  await wait(500);
   const hSt = await host.client.eval(`window.ScmjApp.getState()`);
   const gSt = await guest.client.eval(`window.ScmjApp.getState()`);
+  const g2St = await guest2.client.eval(`window.ScmjApp.getState()`);
+  const spSt = await spec.client.eval(`window.ScmjApp.getState()`);
   assert.equal(hSt.room, 'SC77');
   assert.equal(gSt.room, 'SC77');
-  assert.equal(gSt.handCount, 13, 'P2P guest must sync into seat 1 with 13 tiles');
+  assert.equal(gSt.p2pSeat, 1, 'Guest 1 must get seat 1');
+  assert.equal(g2St.p2pSeat, 2, 'Guest 2 must dynamically get seat 2 without collision');
+  assert.deepEqual(hSt.seatTypes, ['human', 'human', 'human', 'ai'], 'Host must track 3 humans + 1 AI backfill');
+  assert.equal(gSt.ownValidTileCount, 13, 'Guest 1 must receive own 13 tiles');
+  assert.equal(g2St.ownValidTileCount, 13, 'Guest 2 must receive own 13 tiles');
+  assert.equal(gSt.otherConcealedNonMaskedCount, 0, 'Guest 1 must NEVER receive other concealed tiles');
+  assert.equal(g2St.otherConcealedNonMaskedCount, 0, 'Guest 2 must NEVER receive other concealed tiles');
+  assert.equal(gSt.wallArrayLen, 0, 'Guest 1 must NEVER receive wall tiles');
+  assert.equal(g2St.wallArrayLen, 0, 'Guest 2 must NEVER receive wall tiles');
+  assert.equal(spSt.p2pRole, 'spectator');
+  assert.equal(spSt.ownValidTileCount, 0, 'Spectator must NEVER receive concealed tiles');
+  assert.equal(spSt.otherConcealedNonMaskedCount, 0, 'Spectator must NEVER receive other concealed tiles');
+  assert.equal(spSt.wallArrayLen, 0, 'Spectator must NEVER receive wall tiles');
 
   // ---- 6. Standalone offline.html (file://) check ----
   const offUrl = 'file:///' + join(rootDir, 'offline.html').replaceAll('\\', '/');
@@ -284,8 +306,8 @@ try {
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand svg.mj-svg').length`), 14);
 
   assert.equal(errors.length, 0, 'Browser errors detected:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mobHand.overflow}px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-dual-tab=OK, offline-file=OK, errors=0`);
-  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); off.client.close();
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mobHand.overflow}px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-4tab-privacy=OK, offline-file=OK, errors=0`);
+  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); guest2.client.close(); spec.client.close(); off.client.close();
 } finally {
   try { proc.kill('SIGKILL'); } catch { /* ignore */ }
   server.close();

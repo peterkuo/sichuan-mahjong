@@ -84,6 +84,7 @@
   let p2pRoomCode = null;
   let p2pSeat = 0;
   let p2pConnectedPeers = 0;
+  const p2pPeers = new Map(); // host-only: peerId -> { seat, role }
   let currentRoundProof = null;
 
   const $ = id => document.getElementById(id);
@@ -221,9 +222,14 @@
   }
 
   function isHumanSeat(seat) {
-    if (playMode === 'p2p') return p2pRole !== 'spectator' && seat === p2pSeat;
+    if (playMode === 'p2p') return seatTypes[seat] === 'human';
     if (playMode === 'local') return seatTypes[seat] === 'human';
     return seat === 0;
+  }
+
+  function isLocalControlSeat(seat) {
+    if (playMode === 'p2p') return p2pRole !== 'spectator' && seat === p2pSeat && seatTypes[seat] === 'human';
+    return isHumanSeat(seat);
   }
 
   function getActiveScores() {
@@ -297,6 +303,7 @@
 
     savePrefs();
     renderModeBadge();
+    syncAllP2PPeers();
     renderAll();
     scheduleAiIfNeeded();
   }
@@ -363,7 +370,7 @@
       tb.textContent = t('phaseDingqueBanner');
     } else if (state.turnPhase === 'claim') {
       tb.textContent = t('waitingClaim');
-    } else if (state.currentTurn === viewingSeat && isHumanSeat(viewingSeat) && !state.players[viewingSeat].hasWon) {
+    } else if (state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat) && !state.players[viewingSeat].hasWon) {
       tb.textContent = t('yourTurn');
     } else {
       tb.textContent = t('seatTurn', { name: seatDisplayName(state.currentTurn) });
@@ -463,8 +470,8 @@
     const swapBar = $('swapBar');
     const dqBar = $('dingqueBar');
     const me = state.players[viewingSeat];
-    const inSwap = state.phase === 'swap' && isHumanSeat(viewingSeat) && !me.swapSelected;
-    const inDq = state.phase === 'dingque' && isHumanSeat(viewingSeat) && me.voidSuit < 0;
+    const inSwap = state.phase === 'swap' && isLocalControlSeat(viewingSeat) && !me.swapSelected;
+    const inDq = state.phase === 'dingque' && isLocalControlSeat(viewingSeat) && me.voidSuit < 0;
 
     swapBar.hidden = !inSwap;
     if (inSwap) {
@@ -491,7 +498,7 @@
     const pl = state.players[viewingSeat];
     const hand = pl.hand.slice();
     const isMyDiscard = state.phase === 'playing' && state.turnPhase === 'discard' &&
-      state.currentTurn === viewingSeat && isHumanSeat(viewingSeat) && !pl.hasWon;
+      state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat) && !pl.hasWon;
 
     let drawnUid = null;
     if (isMyDiscard && state.lastDrawnUid != null && hand.includes(state.lastDrawnUid)) {
@@ -510,7 +517,7 @@
       evalMap = new Map(ev.candidates.map(c => [c.tileType, c]));
     }
 
-    const inSwap = state.phase === 'swap' && isHumanSeat(viewingSeat) && !pl.swapSelected;
+    const inSwap = state.phase === 'swap' && isLocalControlSeat(viewingSeat) && !pl.swapSelected;
     function buildBtn(uid, isDrawn) {
       const tt = T.tileType(uid);
       const isVoid = pl.voidSuit >= 0 && T.suitOfType(tt) === pl.voidSuit;
@@ -570,7 +577,7 @@
     if (!state) return;
     const me = state.players[viewingSeat];
     // Handle Swap-Three selection (3 distinct tiles of SAME suit)
-    if (state.phase === 'swap' && isHumanSeat(viewingSeat) && !me.swapSelected) {
+    if (state.phase === 'swap' && isLocalControlSeat(viewingSeat) && !me.swapSelected) {
       const idx = swapDraft.indexOf(uid);
       if (idx >= 0) {
         swapDraft.splice(idx, 1);
@@ -589,7 +596,7 @@
     }
 
     if (state.phase !== 'playing' || me.hasWon) return;
-    const isMyDiscard = state.turnPhase === 'discard' && state.currentTurn === viewingSeat && isHumanSeat(viewingSeat);
+    const isMyDiscard = state.turnPhase === 'discard' && state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat);
     if (!isMyDiscard) {
       selectedTileUid = selectedTileUid === uid ? null : uid;
       renderTable();
@@ -623,7 +630,7 @@
   function renderActionsAndClaims() {
     const me = state?.players[viewingSeat];
     const canActSelf = Boolean(state && state.phase === 'playing' && state.turnPhase === 'discard' &&
-      state.currentTurn === viewingSeat && isHumanSeat(viewingSeat) && !me.hasWon);
+      state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat) && !me.hasWon);
 
     $('discardBtn').disabled = !canActSelf || selectedTileUid === null;
     $('clearSelBtn').disabled = selectedTileUid === null && swapDraft.length === 0;
@@ -640,7 +647,7 @@
     // Claim bar: Hu / Kong / Pong / Pass (NO Chi in Sichuan!)
     const cb = $('claimBar');
     const hasPending = state && state.phase === 'playing' && state.turnPhase === 'claim' &&
-      state.pendingClaims[viewingSeat] && !state.claimDeclarations[viewingSeat] && isHumanSeat(viewingSeat);
+      state.pendingClaims[viewingSeat] && !state.claimDeclarations[viewingSeat] && isLocalControlSeat(viewingSeat);
 
     if (!hasPending) {
       cb.hidden = true;
@@ -961,6 +968,7 @@
       }
     }
 
+    syncAllP2PPeers();
     renderAll();
     scheduleAiIfNeeded();
   }
@@ -1191,14 +1199,30 @@
     });
   }
 
+  function syncAllP2PPeers() {
+    if (playMode !== 'p2p' || !activeTransport || !activeTransport.isHost || !state) return;
+    for (const [peerId, info] of p2pPeers) {
+      const targetSeat = info.role === 'spectator' ? -1 : info.seat;
+      activeTransport.sendTo(peerId, {
+        type: 'sync_state',
+        state: makeSanitizedSnapshotForSeat(state, targetSeat),
+        assignedSeat: info.seat,
+        role: info.role,
+        seatTypes: seatTypes.slice()
+      });
+    }
+  }
+
   function startP2P(opts) {
     if (!P2P) { showToast(t('onlineOnly')); return; }
     if (activeTransport) { activeTransport.close(); activeTransport = null; }
+    p2pPeers.clear();
     playMode = 'p2p';
     p2pRole = opts.role || 'player';
     p2pRoomCode = P2P.normalizeRoomCode(opts.roomCode) || P2P.genRoomCode();
-    p2pSeat = opts.isHost ? 0 : (opts.role === 'spectator' ? 0 : 1);
+    p2pSeat = opts.isHost ? 0 : (opts.role === 'spectator' ? 0 : -1);
     p2pConnectedPeers = 0;
+    if (opts.isHost) seatTypes = ['human', 'ai', 'ai', 'ai'];
 
     const transport = new P2P.PeerTransport({
       mode: opts.mode || $('p2pTransportSelect').value || 'webrtc',
@@ -1214,18 +1238,39 @@
       onPeerJoin: (peerId, role) => {
         p2pConnectedPeers++;
         if (transport.isHost && state) {
-          const snapshot = role === 'spectator' ? makeSanitizedSnapshotForSpectator(state) : state;
-          transport.sendTo(peerId, { type: 'sync_state', state: snapshot, assignedSeat: role === 'spectator' ? 0 : 1 });
+          let assignedSeat = -1;
+          let assignedRole = role === 'spectator' ? 'spectator' : 'player';
+          if (assignedRole === 'player') {
+            const occupied = new Set([...p2pPeers.values()].filter(p => p.role === 'player' && p.seat >= 1).map(p => p.seat));
+            for (let s = 1; s < 4; s++) {
+              if (!occupied.has(s)) { assignedSeat = s; break; }
+            }
+            if (assignedSeat < 1) assignedRole = 'spectator';
+            else seatTypes[assignedSeat] = 'human';
+          }
+          p2pPeers.set(peerId, { seat: assignedSeat, role: assignedRole });
+          syncAllP2PPeers();
+          renderAll();
         }
         const box = $('p2pRoomInfo');
         box.hidden = false;
         box.textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers });
       },
-      onPeerLeave: () => {
+      onPeerLeave: (peerId) => {
         p2pConnectedPeers = Math.max(0, p2pConnectedPeers - 1);
+        if (transport.isHost && peerId && p2pPeers.has(peerId)) {
+          const info = p2pPeers.get(peerId);
+          p2pPeers.delete(peerId);
+          if (info && info.role === 'player' && info.seat >= 1) {
+            seatTypes[info.seat] = 'ai';
+            syncAllP2PPeers();
+            renderAll();
+            scheduleAiIfNeeded();
+          }
+        }
         $('p2pRoomInfo').textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers });
       },
-      onMessage: msg => handleP2PMessage(msg)
+      onMessage: (msg, fromPeer) => handleP2PMessage(msg, fromPeer)
     });
     activeTransport = transport;
     transport.start();
@@ -1234,28 +1279,57 @@
     renderAll();
   }
 
-  function makeSanitizedSnapshotForSpectator(st) {
+  function makeSanitizedSnapshotForSeat(st, targetSeat) {
     const copy = C.cloneState(st);
     copy.wall = [];
-    copy.players.forEach(p => { p.hand = p.hand.map(() => -1); p.swapSelected = null; });
+    copy.undoStack = [];
+    copy.redoStack = [];
+    if (copy.phase !== 'ended') {
+      copy.players.forEach((p, idx) => {
+        if (idx !== targetSeat) {
+          p.hand = p.hand.map(() => -1);
+          p.swapSelected = null;
+          p.lastDrawnUid = null;
+        }
+      });
+    }
     return copy;
   }
 
-  function handleP2PMessage(msg) {
+  function makeSanitizedSnapshotForSpectator(st) {
+    return makeSanitizedSnapshotForSeat(st, -1);
+  }
+
+  function handleP2PMessage(msg, fromPeer) {
     if (!msg || !msg.type) return;
     if (msg.type === 'sync_state' && msg.state) {
       state = msg.state;
-      if (typeof msg.assignedSeat === 'number' && p2pRole !== 'spectator') p2pSeat = msg.assignedSeat;
+      if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
+      if (msg.role === 'spectator' || msg.assignedSeat === -1) {
+        p2pRole = 'spectator';
+        p2pSeat = 0;
+      } else if (typeof msg.assignedSeat === 'number' && msg.assignedSeat >= 0) {
+        p2pRole = 'player';
+        p2pSeat = msg.assignedSeat;
+      }
       viewingSeat = p2pSeat;
       renderModeBadge();
       renderAll();
       return;
     }
     if (msg.type === 'action_discard' && state && msg.seat != null && msg.uid != null) {
+      if (activeTransport && activeTransport.isHost && fromPeer) {
+        const info = p2pPeers.get(fromPeer);
+        if (!info || info.role !== 'player' || info.seat !== msg.seat) return;
+      }
       try { C.applyDiscard(state, msg.seat, msg.uid, { skipUndo: true }); afterStateChange(); } catch { /* ignore */ }
       return;
     }
     if (msg.type === 'action_claim' && state && msg.seat != null) {
+      if (activeTransport && activeTransport.isHost && fromPeer) {
+        const info = p2pPeers.get(fromPeer);
+        if (!info || info.role !== 'player' || info.seat !== msg.seat) return;
+      }
       try { C.submitClaimDeclaration(state, msg.seat, msg.action, { skipUndo: true }); afterStateChange(); } catch { /* ignore */ }
     }
   }
@@ -1513,6 +1587,12 @@
       swapDraftLen: swapDraft.length,
       winCount: state?.winCount || 0,
       room: p2pRoomCode,
+      p2pSeat,
+      p2pRole,
+      seatTypes: seatTypes.slice(),
+      wallArrayLen: state?.wall?.length || 0,
+      ownValidTileCount: state?.players[viewingSeat]?.hand.filter(u => u >= 0).length || 0,
+      otherConcealedNonMaskedCount: state ? state.players.reduce((acc, p, idx) => acc + (idx === viewingSeat ? 0 : p.hand.filter(u => u >= 0).length), 0) : 0,
       puzzleId: state?.puzzleId || null,
       wallRemaining: state ? Math.max(0, state.wallEnd - state.wallStart) : 0,
       undoDepth: state?.undoStack.length || 0,
