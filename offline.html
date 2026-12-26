@@ -465,7 +465,29 @@ html[data-felt="linen"] .claim-bar { background: rgba(251, 249, 244, 0.96); }
 .claim-btn.kong, .claim-btn.pong { background: #e9f2ec; color: #1d3c2e; border-color: #7ab392; }
 .claim-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.mobile-quick-bar { display: none; }
+.mob-only { display: none; }
+.tool-btn.confirm-arm {
+  background: #b83227;
+  color: #fff;
+  border-color: #b83227;
+}
+.rules-details {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+}
+.rules-details > summary {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.rules-details[open] > summary { margin-bottom: 8px; }
 
 /* Self Hand Zone */
 .self-zone { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -866,14 +888,16 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .mobile-tabs { display: none; }
 
 @media (max-width: 959px) {
-  .topbar { padding: 3px 8px 5px; gap: 5px; }
-  .brand-row { gap: 5px; }
-  .app-title { font-size: 0.9rem; }
+  .topbar { padding: 3px 6px 5px; gap: 4px; }
+  .brand-row { gap: 4px; }
+  .app-title { font-size: 0.88rem; }
   .mode-badge { display: none; }
-  .version-tag { font-size: 0.64rem; }
-  .level-select { min-width: 58px; font-size: 0.76rem; height: 34px; }
-  .lang-select { min-width: 7.4rem; max-width: 7.8rem; font-size: 0.76rem; height: 34px; }
-  .icon-btn { width: 34px; height: 34px; min-width: 34px; }
+  .version-tag { font-size: 0.62rem; }
+  .top-controls { gap: 4px; }
+  .level-select { min-width: 54px; font-size: 0.76rem; height: 40px; }
+  .lang-select { min-width: 7.4rem; max-width: 7.6rem; font-size: 0.76rem; height: 40px; }
+  .icon-btn { width: 44px; height: 44px; min-width: 44px; }
+  .mob-only { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; padding: 0; font-size: 1rem; }
 
   .workspace { display: flex; flex-direction: column; padding: 4px 4px 0; gap: 0; }
   .workspace[data-tab="table"] .pane-side { display: none; }
@@ -909,19 +933,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .compass-wall { font-size: 0.66rem; }
   .turn-banner { font-size: 0.62rem; }
 
-  .mobile-quick-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-  .mq-btn {
-    min-height: 32px;
-    border-radius: 7px;
-    border: 1px solid var(--felt-border);
-    background: var(--felt-chip);
-    color: var(--felt-ink);
-    font-size: 0.78rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .mq-btn:disabled { opacity: 0.4; }
-  .mq-btn[aria-pressed="true"] { border-color: #f0c969; color: #f6e2a5; }
+  .dq-btn, .claim-btn, .tool-btn { min-height: 44px; }
 
   /* Two-row spacious mobile hand (13-14 tiles, zero horizontal overflow!) */
   .player-hand { flex-direction: column; align-items: center; gap: 5px; padding: 8px 0 2px; min-height: 122px; }
@@ -930,8 +942,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .tile-btn.drawn-gap { margin-left: 8px; }
   .tile-btn.selected, .tile-btn.swap-picked { transform: translateY(-9px); }
 
-  .hand-actions { gap: 4px; }
-  .act-btn { min-height: 40px; padding: 0 9px; font-size: 0.78rem; flex: 1; }
+  .hand-actions { gap: 5px; }
+  .act-btn { min-height: 44px; padding: 0 10px; font-size: 0.82rem; flex: 1; }
   .result-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .mobile-tabs {
@@ -944,7 +956,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
     flex-shrink: 0;
   }
   .tab-btn {
-    min-height: 40px;
+    min-height: 44px;
     border: 1px solid transparent;
     border-radius: 9px;
     background: transparent;
@@ -969,7 +981,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -994,7 +1006,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
             <span id="ruleTag" class="rule-tag">108 · 4-Fan Cap · Swap3</span>
             <span id="wallMeta" class="wall-meta" dir="ltr">#1 · Wall 55</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
-            <button id="tileIndexToggle" type="button" class="table-chip-btn" aria-pressed="true" data-text="indexShort">1m</button>
+            <button id="reopenResultBtn" type="button" class="table-chip-btn" hidden data-text="reopenResult">📊 Summary</button>
           </div>
 
           <!-- Top Seat (Seat 2 / Across) -->
@@ -1086,15 +1098,6 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <!-- Claim Action Bar (Hu / Pong / Kong / Pass — NO Chi in Sichuan!) -->
           <div id="claimBar" class="claim-bar" hidden role="region" aria-label="Claim actions"></div>
 
-          <!-- Quick Mobile Toolbar -->
-          <div class="mobile-quick-bar">
-            <button id="mUndoBtn" type="button" class="mq-btn" aria-label="Undo">↶</button>
-            <button id="mRedoBtn" type="button" class="mq-btn" aria-label="Forward">↷</button>
-            <button id="mEvalBtn" type="button" class="mq-btn" data-text="evalShort">◎</button>
-            <button id="mNewBtn" type="button" class="mq-btn" data-text="newShort">↺</button>
-            <button id="mModeBtn" type="button" class="mq-btn" data-text="modeShort">☰</button>
-          </div>
-
           <!-- Self Hand & Melds Zone -->
           <div class="self-zone">
             <div id="seat0" class="self-meta">
@@ -1115,11 +1118,12 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
             <!-- Action Row -->
             <div class="hand-actions">
+              <button id="mobUndoBtn" type="button" class="act-btn mob-only" aria-label="Undo">↶</button>
               <button id="discardBtn" type="button" class="act-btn primary" data-text="discard">Discard</button>
               <button id="zimoBtn" type="button" class="act-btn win-btn" hidden data-text="zimo">Self-Draw</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kong</button>
-              <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
               <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
+              <button id="mobModeBtn" type="button" class="act-btn mob-only" aria-label="Mode" aria-haspopup="dialog">☰</button>
             </div>
           </div>
 
@@ -1192,6 +1196,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <div class="card-head">
             <h2 data-text="moveRecord">Record</h2>
             <div class="head-actions">
+              <button id="recordResultBtn" type="button" class="mini-btn" hidden data-text="reopenResult">📊 Summary</button>
               <button id="ioBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="recordIO">Save / Load</button>
               <button id="puzzleBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="puzzles">Puzzles</button>
             </div>
@@ -1294,57 +1299,45 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <button type="button" class="seg-btn" data-preset="highFan5" data-text="preset5Fan">5-Fan High</button>
           <button type="button" class="seg-btn" data-preset="noSwapFast" data-text="presetNoSwap">No Swap Fast</button>
         </div>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="ruleFanCap">Fan cap</span>
-            <select id="rFanCap" class="ctrl-select">
-              <option value="3" data-text="cap3">3 Fan (8×)</option>
-              <option value="4" data-text="cap4">4 Fan (16×)</option>
-              <option value="5" data-text="cap5">5 Fan (32×)</option>
-              <option value="0" data-text="capNone">No cap</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleZimoBonus">Self-draw bonus</span>
-            <select id="rZimoBonus" class="ctrl-select">
-              <option value="fan" data-text="zimoFan">+1 Fan</option>
-              <option value="base" data-text="zimoBase">+1× Base</option>
-              <option value="none" data-text="zimoNone">None</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleSwapDir">Swap-Three direction</span>
-            <select id="rSwapDir" class="ctrl-select">
-              <option value="clockwise" data-text="dirCw">Clockwise</option>
-              <option value="ccw" data-text="dirCcw">Counter-CW</option>
-              <option value="across" data-text="dirAcross">Across</option>
-              <option value="random" data-text="dirRandom">Random</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="rulePoints">Virtual base pts</span>
-            <select id="rBasePts" class="ctrl-select">
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50">50</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="rSwapThree" type="checkbox" checked><span data-text="ruleSwapThree">Swap Three (換三張)</span></label>
-          <label class="switch-row"><input id="rMultiRon" type="checkbox" checked><span data-text="ruleMultiRon">Multiple Ron (一炮多響)</span></label>
-          <label class="switch-row"><input id="rGangTaxRefund" type="checkbox" checked><span data-text="ruleTaxRefund">Tax refund on draw (退稅)</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="indexToggle" type="checkbox" checked><span data-text="showIndex">Corner numeric/letter index</span></label>
-        </div>
+        <details id="advancedRulesBox" class="rules-details">
+          <summary data-text="advancedRules">Advanced rules</summary>
+          <div class="rules-grid">
+            <label class="field-check"><span data-text="ruleFanCap">Fan cap</span>
+              <select id="rFanCap" class="ctrl-select">
+                <option value="3" data-text="cap3">3 Fan (8×)</option>
+                <option value="4" data-text="cap4">4 Fan (16×)</option>
+                <option value="5" data-text="cap5">5 Fan (32×)</option>
+                <option value="0" data-text="capNone">No cap</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleZimoBonus">Self-draw bonus</span>
+              <select id="rZimoBonus" class="ctrl-select">
+                <option value="fan" data-text="zimoFan">+1 Fan</option>
+                <option value="base" data-text="zimoBase">+1× Base</option>
+                <option value="none" data-text="zimoNone">None</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleSwapDir">Swap-Three direction</span>
+              <select id="rSwapDir" class="ctrl-select">
+                <option value="clockwise" data-text="dirCw">Clockwise</option>
+                <option value="ccw" data-text="dirCcw">Counter-CW</option>
+                <option value="across" data-text="dirAcross">Across</option>
+                <option value="random" data-text="dirRandom">Random</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="rulePoints">Virtual base pts</span>
+              <select id="rBasePts" class="ctrl-select">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+            <label class="switch-row"><input id="rSwapThree" type="checkbox" checked><span data-text="ruleSwapThree">Swap Three (換三張)</span></label>
+            <label class="switch-row"><input id="rMultiRon" type="checkbox" checked><span data-text="ruleMultiRon">Multiple Ron (一炮多響)</span></label>
+            <label class="switch-row"><input id="rGangTaxRefund" type="checkbox" checked><span data-text="ruleTaxRefund">Tax refund on draw (退稅)</span></label>
+          </div>
+        </details>
       </div>
     </div>
     <div class="modal-actions">
@@ -1456,7 +1449,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
@@ -1477,7 +1470,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1619,7 +1612,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust 108-tile Mental Poker (SRA) wall with encrypted Swap-Three commitments.",
+    "p2pCryptoNote": "Host-authoritative P2P with SRA-108 shuffle proof & strict per-seat hidden-tile isolation (AI fills empty seats).",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -1736,8 +1729,17 @@ const messages = {
     "helpRules": "**Bloody Battle rules:** 108 pure suited tiles (no honors or flowers), **no Chi** (only Win / Pong / Kong). When someone wins they settle immediately and exit; play continues until **3 players win** or the **wall empties**. Kongs pay **Wind & Rain** instantly (direct 2×, add 1×/active, concealed 2×/active). On draw, **Flower Pigs** pay max-cap fan and **non-tenpai** pay tenpai max wait.",
     "helpUndo": "**Undo rule:** Against AI, **↶ Undo / ↷ Forward** is instant. Against humans, undo requires opponent consent.",
     "helpEval": "**Evaluation (◎):** Shows Swap-Three, Dingque, shanten, effective draws (ukeire), and **void-aware defense risk** strictly from public info and your own hand.",
-    "helpCrypto": "**Fair shuffle:** Online P2P uses **257-bit SRA Mental Poker** over 108 tiles with encrypted Swap-Three commitments and post-hand verification.",
+    "helpCrypto": "**Fair shuffle:** Online P2P generates an **SRA-108 shuffle proof** on the host and enforces strict per-seat hidden-tile isolation (clients never receive the wall or other players’ concealed tiles).",
     "helpLeisure": "**Pure leisure:** Virtual points only. Zero real money, zero ads, zero tracking of game data.",
+    "advancedRules": "Advanced rules",
+    "reopenResult": "📊 Summary",
+    "confirmNewRound": "Tap “↺ New” again to confirm restarting.",
+    "confirmNewBtn": "Confirm?",
+    "roomPrefilled": "Room {code} ready — tap Join or Spectate.",
+    "undoWaitingPeer": "Undo request sent — waiting for opponent…",
+    "logRefund": "Tax refund",
+    "logFlowerPig": "Flower Pig",
+    "logDaJiao": "Max-Wait",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Reload",
     "reloadOnly": "Reload",
@@ -1880,7 +1882,7 @@ const messages = {
     "assistOff": "關閉",
     "assistAll": "全員開啟",
     "assistSeat0": "僅座位 1",
-    "p2pCryptoNote": "零信任 108 張 Mental Poker（SRA）加密牌牆，支援換三張承諾驗證。",
+    "p2pCryptoNote": "房主權威 P2P 同步，附 SRA-108 洗牌驗證與逐席暗牌隔離（缺員自動由 AI 補位）。",
     "createRoom": "建立房間",
     "joinRoom": "加入",
     "spectate": "觀戰",
@@ -1997,8 +1999,17 @@ const messages = {
     "helpRules": "**血戰到底規則：** 108 張純花色（無字無花）、**不可吃牌**（只能碰／槓／胡）。一家胡牌立即結算鎖定退場，剩餘玩家繼續摸打直到**三家胡牌**或**牌牆摸完**。槓牌即時結算**刮風下雨**，流局執行**退稅、查花豬與查大叫**。",
     "helpUndo": "**悔棋規則：** 對 AI 可隨時無條件「**↶ 悔棋 │ ↷ 前進**」；真人對戰則須對方同意。",
     "helpEval": "**即時評估（◎）：** 嚴格僅依公開資訊與自身手牌，計算換三張、定缺推薦、向聽數、進張枚數與**對手定缺安張風險**。",
-    "helpCrypto": "**公平洗牌：** 線上 P2P 採用 257-bit SRA **Mental Poker** 108 張加密牌牆，並支援換三張承諾與局後驗牌。",
+    "helpCrypto": "**公平洗牌：** 線上 P2P 由房主產生 **SRA-108 洗牌證明**並嚴格執行逐席暗牌隔離（客端與觀戰者絕不接收牌牆與他家暗牌）。",
     "helpLeisure": "**純休閒娛樂：** 全程虛擬計分，零賭博、零金流、零廣告、零追蹤。",
+    "advancedRules": "進階自訂規則",
+    "reopenResult": "📊 本局結算",
+    "confirmNewRound": "再次點擊「↺ 新局」以確認重開本局。",
+    "confirmNewBtn": "確認重開？",
+    "roomPrefilled": "已帶入房號 {code}，請點選「加入」或「觀戰」。",
+    "undoWaitingPeer": "已送出悔棋請求，等待對手同意…",
+    "logRefund": "退稅",
+    "logFlowerPig": "查花豬",
+    "logDaJiao": "查大叫",
     "fatalTitle": "發生預期外錯誤",
     "resetAndReload": "重設設定並重載",
     "reloadOnly": "重新開局",
@@ -2141,7 +2152,7 @@ const messages = {
     "assistOff": "关闭",
     "assistAll": "全员开启",
     "assistSeat0": "仅座位 1",
-    "p2pCryptoNote": "零信任 108 张 Mental Poker（SRA）加密牌墙，支持换三张承诺验证。",
+    "p2pCryptoNote": "房主权威 P2P 同步，附 SRA-108 洗牌验证与逐席暗牌隔离（缺员自动由 AI 补位）。",
     "createRoom": "创建房间",
     "joinRoom": "加入",
     "spectate": "观战",
@@ -2258,8 +2269,17 @@ const messages = {
     "helpRules": "**血战到底规则：** 108 张纯花色（无字无花）、**不可吃牌**（只能碰／杠／胡）。一家胡牌立即结算锁定退场，剩余玩家继续摸打直到**三家胡牌**或**牌墙摸完**。杠牌即时结算**刮风下雨**，流局执行**退税、查花猪与查大叫**。",
     "helpUndo": "**悔棋规则：** 对 AI 可随时无条件“**↶ 悔棋 │ ↷ 前进**”；真人对战则须对方同意。",
     "helpEval": "**实时评估（◎）：** 严格仅依公开信息与自身手牌，计算换三张、定缺推荐、向听数、进张枚数与**对手定缺安张风险**。",
-    "helpCrypto": "**公平洗牌：** 在线 P2P 采用 257-bit SRA **Mental Poker** 108 张加密牌墙，并支持换三张承诺与局后验牌。",
+    "helpCrypto": "**公平洗牌：** 在线 P2P 由房主生成 **SRA-108 洗牌证明**并严格执行逐席暗牌隔离（客端与观战者绝不接收牌墙与他家暗牌）。",
     "helpLeisure": "**纯休闲娱乐：** 全程虚拟计分，零赌博、零资金、零广告、零追踪。",
+    "advancedRules": "进阶自定义规则",
+    "reopenResult": "📊 本局结算",
+    "confirmNewRound": "再次点击“↺ 新局”以确认重开本局。",
+    "confirmNewBtn": "确认重开？",
+    "roomPrefilled": "已带入房号 {code}，请点击“加入”或“观战”。",
+    "undoWaitingPeer": "已发送悔棋请求，等待对手同意…",
+    "logRefund": "退税",
+    "logFlowerPig": "查花猪",
+    "logDaJiao": "查大叫",
     "fatalTitle": "发生意外错误",
     "resetAndReload": "重置设置并重载",
     "reloadOnly": "重新开局",
@@ -4280,7 +4300,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (!isValidSwapSelection(p.hand, uids)) {
       throw new Error('Swap-3 requires 3 distinct tiles of the same suit from your hand');
     }
-    if (!o.skipUndo && state.players.every(pl => pl.swapSelected === null)) pushUndo(state);
+    if (!o.skipUndo) pushUndo(state);
     p.swapSelected = uids.slice();
     recordActionMeta(state, o);
 
@@ -4319,7 +4339,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (suit !== 0 && suit !== 1 && suit !== 2) throw new Error('Invalid void suit (must be 0, 1, or 2)');
     if (!state.players[seat]) throw new Error('Invalid seat: ' + seat);
     if (state.players[seat].voidSuit >= 0) return state;
-    if (!o.skipUndo && state.players.every(pl => pl.voidSuit < 0)) pushUndo(state);
+    if (!o.skipUndo) pushUndo(state);
     state.players[seat].voidSuit = suit;
     recordActionMeta(state, o);
 
@@ -4443,7 +4463,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         }
       }
       state.drawAudit = drawAudit;
-      state.log.push({ type: 'draw_game', flowerPigs: drawAudit.flowerPigs, tenpai: drawAudit.tenpaiSeats });
+      state.log.push({
+        type: 'draw_game',
+        flowerPigs: drawAudit.flowerPigs,
+        tenpai: drawAudit.tenpaiSeats,
+        refunds: drawAudit.refunds,
+        flowerPigTransfers: drawAudit.flowerPigTransfers,
+        daJiaoTransfers: drawAudit.daJiaoTransfers
+      });
     }
 
     const firstWinner = state.winEvents.length > 0 ? state.winEvents[0].seat : lastWinnerSeat;
@@ -4699,7 +4726,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (rawAct.type !== 'pass' && !state.pendingClaims[seat].some(c => c.type === rawAct.type)) {
       throw new Error('Illegal claim action ' + rawAct.type + ' for seat ' + seat);
     }
-    if (!o.skipUndo && Object.keys(state.claimDeclarations).length === 0) pushUndo(state);
+    if (!o.skipUndo) pushUndo(state);
     recordActionMeta(state, o);
 
     const huOpt = state.pendingClaims[seat].find(c => c.type === 'hu');
@@ -5879,6 +5906,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   let aiTimer = null;
   let toastTimer = null;
   let pendingUndoResolver = null;
+  let pendingUndoDecliner = null;
+  let resultDismissed = false;
+  let newRoundArmed = false;
+  let newRoundArmTimer = null;
   let activeTransport = null;
   let controllerEpoch = 0;
   let syncSeq = 0;
@@ -5937,13 +5968,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function applyThemeAndIndex() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
-    const fs = $('feltSelect'), hfs = $('helpFeltSelect');
-    if (fs) fs.value = prefs.felt;
+    const hfs = $('helpFeltSelect');
     if (hfs) hfs.value = prefs.felt;
-    const it = $('indexToggle'), hit = $('helpIndexToggle'), chip = $('tileIndexToggle');
-    if (it) it.checked = prefs.showIndex;
+    const hit = $('helpIndexToggle');
     if (hit) hit.checked = prefs.showIndex;
-    if (chip) chip.setAttribute('aria-pressed', String(prefs.showIndex));
   }
 
   function applyLanguage() {
@@ -6007,11 +6035,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function renderModeBadge() {
     const b = $('modeBadge');
-    if (!b) return;
-    if (state && state.puzzleId) b.textContent = t('modePuzzle');
-    else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
-    else if (playMode === 'local') b.textContent = t('modeLocal');
-    else b.textContent = t('modeSolo');
+    if (b) {
+      if (state && state.puzzleId) b.textContent = t('modePuzzle');
+      else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
+      else if (playMode === 'local') b.textContent = t('modeLocal');
+      else b.textContent = t('modeSolo');
+    }
+    const lvSel = $('levelSelect');
+    if (lvSel) lvSel.hidden = playMode !== 'solo';
   }
 
   function seatDisplayName(seat) {
@@ -6056,12 +6087,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
   }
 
+  function disarmNewRound() {
+    newRoundArmed = false;
+    if (newRoundArmTimer) { clearTimeout(newRoundArmTimer); newRoundArmTimer = null; }
+    const btn = $('newRoundBtn');
+    if (btn) {
+      btn.classList.remove('confirm-arm');
+      btn.textContent = t('newRound');
+    }
+  }
+
+  function requestNewRound() {
+    const inProgress = Boolean(state && state.phase !== 'ended' && (state.turnCount > 0 || state.phase === 'dingque'));
+    if (!inProgress || newRoundArmed) {
+      disarmNewRound();
+      startNewHand({ rules: prefs.rules });
+      return;
+    }
+    newRoundArmed = true;
+    const btn = $('newRoundBtn');
+    if (btn) {
+      btn.classList.add('confirm-arm');
+      btn.textContent = t('confirmNewBtn');
+    }
+    showToast(t('confirmNewRound'));
+    if (newRoundArmTimer) clearTimeout(newRoundArmTimer);
+    newRoundArmTimer = setTimeout(disarmNewRound, 3200);
+  }
+
   function cleanup(opts) {
     const o = opts || {};
     controllerEpoch++;
     if (state) state.controllerEpoch = controllerEpoch;
     clearAiTimer();
+    disarmNewRound();
     pendingUndoResolver = null;
+    pendingUndoDecliner = null;
     if (!o.keepToast && toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     if (!o.keepTransport) {
       if (activeTransport) {
@@ -6093,6 +6154,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     selectedTileUid = null;
     swapDraft = [];
     hintedTileUid = null;
+    resultDismissed = false;
     currentRoundProof = null;
 
     const rules = C.normalizeRules(o.rules || prefs.rules);
@@ -6472,7 +6534,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
     $('discardBtn').disabled = !canActSelf || selectedTileUid === null;
     $('clearSelBtn').disabled = selectedTileUid === null && swapDraft.length === 0;
-    $('hintBtn').disabled = (!canActSelf && state?.phase !== 'swap' && state?.phase !== 'dingque') || !isEvalAllowedForSeat(viewingSeat);
 
     const selfActs = canActSelf ? C.getSelfActions(state, viewingSeat) : [];
     const hasZimo = selfActs.some(a => a.type === 'zimo');
@@ -6518,10 +6579,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
     const canUndo = Boolean(state && state.undoStack && state.undoStack.length > 0);
     const canRedo = Boolean(state && state.redoStack && state.redoStack.length > 0);
-    $('undoBtn').disabled = !canUndo;
+    const canUndoBtn = playMode === 'p2p' && isP2PGuest() ? Boolean(state && state.phase !== 'ended') : canUndo;
+    $('undoBtn').disabled = !canUndoBtn;
     $('redoBtn').disabled = !canRedo;
-    $('mUndoBtn').disabled = !canUndo;
-    $('mRedoBtn').disabled = !canRedo;
+    const mobUndo = $('mobUndoBtn');
+    if (mobUndo) mobUndo.disabled = !canUndoBtn;
+
+    const reopenBtn = $('reopenResultBtn');
+    if (reopenBtn) reopenBtn.hidden = !(state && state.phase === 'ended' && resultDismissed);
+    const recResBtn = $('recordResultBtn');
+    if (recResBtn) recResBtn.hidden = !(state && state.phase === 'ended');
   }
 
   function submitHumanClaim(action) {
@@ -6604,11 +6671,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         if (ev.type === 'discard') return '<li>' + who + shortTileLabel(T.tileType(ev.uid)) + '</li>';
         if (ev.type === 'pong') return '<li>' + who + t('pong') + ' ' + shortTileLabel(ev.tileType) + '</li>';
         if (ev.type === 'mingkong' || ev.type === 'ankan' || ev.type === 'kakan') {
-          return '<li>' + who + t('kong_' + ev.type) + ' ' + shortTileLabel(ev.tileType) + '</li>';
+          const totalPay = Array.isArray(ev.payers) ? ev.payers.reduce((acc, py) => acc + (py.amount || 0), 0) : 0;
+          const payStr = totalPay > 0 ? ' (+' + totalPay + ')' : '';
+          return '<li>' + who + t('kong_' + ev.type) + ' ' + shortTileLabel(ev.tileType) + payStr + '</li>';
         }
         if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
         if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
-        if (ev.type === 'draw_game') return '<li>' + t('drawGame') + '</li>';
+        if (ev.type === 'draw_game') {
+          const items = ['<li>' + t('drawGame') + '</li>'];
+          const audit = ev.refunds || ev.flowerPigTransfers || ev.daJiaoTransfers ? ev : (state.drawAudit || {});
+          if (Array.isArray(audit.refunds)) {
+            for (const rf of audit.refunds) {
+              items.push('<li>' + t('logRefund') + ': ' + seatDisplayName(rf.seat) + ' (-' + rf.total + ')</li>');
+            }
+          }
+          if (Array.isArray(audit.flowerPigTransfers)) {
+            for (const tr of audit.flowerPigTransfers) {
+              items.push('<li>' + t('logFlowerPig') + ': ' + seatDisplayName(tr.from) + ' → ' + seatDisplayName(tr.to) + ' (' + tr.amount + ')</li>');
+            }
+          }
+          if (Array.isArray(audit.daJiaoTransfers)) {
+            for (const tr of audit.daJiaoTransfers) {
+              items.push('<li>' + t('logDaJiao') + ': ' + seatDisplayName(tr.from) + ' → ' + seatDisplayName(tr.to) + ' (' + tr.amount + ')</li>');
+            }
+          }
+          return items.join('');
+        }
         return '<li>' + ev.type + '</li>';
       }).join('');
       logEl.scrollTop = logEl.scrollHeight;
@@ -6635,7 +6723,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     const allowed = isEvalAllowedForSeat(viewingSeat);
     const active = evalEnabled && allowed;
     $('evalToggleBtn').setAttribute('aria-pressed', String(active));
-    $('mEvalBtn').setAttribute('aria-pressed', String(active));
     const pill = $('evalStatusTag');
     pill.classList.toggle('on', active);
     pill.textContent = !allowed ? t('evalLocked') : active ? t('evalOn') : t('evalOff');
@@ -6714,7 +6801,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function renderRoundResult() {
     const ov = $('roundResult');
-    if (!state || state.phase !== 'ended' || !state.result) {
+    if (!state || state.phase !== 'ended' || !state.result || resultDismissed) {
       ov.hidden = true;
       return;
     }
@@ -6925,8 +7012,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     document.querySelectorAll('.mobile-tabs .tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tabTarget === tab);
     });
+    if (tab === 'eval' && isEvalAllowedForSeat(viewingSeat) && !evalEnabled) {
+      evalEnabled = true;
+    }
     if (tab !== 'table') setSideTab(tab);
-    renderSelfHand();
+    renderAll();
   }
 
   function setSideTab(tab) {
@@ -6941,7 +7031,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function handleUndo() {
-    if (!state || !state.undoStack.length) { showToast(t('undoEmpty')); return; }
+    if (!state) return;
+    if (playMode === 'p2p' && activeTransport) {
+      if (!activeTransport.isHost) {
+        if (p2pRole === 'spectator') return;
+        sendToHost({ type: 'action_undo_req', seat: viewingSeat });
+        showToast(t('undoWaitingPeer'));
+        return;
+      }
+      if (!state.undoStack.length) { showToast(t('undoEmpty')); return; }
+      const humanPeers = [...p2pPeers.entries()].filter(([, info]) => info.role === 'player');
+      if (humanPeers.length === 0) {
+        const prev = C.undoState(state);
+        if (prev) { controllerEpoch++; clearAiTimer(); state = prev; state.controllerEpoch = controllerEpoch; selectedTileUid = null; swapDraft = []; syncAllP2PPeers(); renderAll(); }
+        return;
+      }
+      activeTransport.sendTo(humanPeers[0][0], { type: 'undo_req', fromSeat: 0 });
+      showToast(t('undoWaitingPeer'));
+      return;
+    }
+    if (!state.undoStack.length) { showToast(t('undoEmpty')); return; }
     if (playMode !== 'solo') {
       const dlg = $('undoReqDialog');
       $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatDisplayName(viewingSeat) });
@@ -6949,6 +7058,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         const prev = C.undoState(state);
         if (prev) { state = prev; selectedTileUid = null; swapDraft = []; showToast(t('undoAccepted')); renderAll(); }
       };
+      pendingUndoDecliner = null;
       dlg.showModal();
       return;
     }
@@ -7030,8 +7140,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     $('rMultiRon').checked = r.multiRon;
     $('rGangTaxRefund').checked = r.gangTaxRefund;
     $('assistPolicySelect').value = assistPolicy;
-    $('feltSelect').value = prefs.felt;
-    $('indexToggle').checked = prefs.showIndex;
 
     document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === playMode));
     const preset = C.detectPreset(r);
@@ -7191,9 +7299,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       renderAll();
       return;
     }
+    if (msg.type === 'undo_req' && activeTransport && !activeTransport.isHost) {
+      const dlg = $('undoReqDialog');
+      $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatDisplayName(msg.fromSeat || 0) });
+      pendingUndoResolver = () => { sendToHost({ type: 'undo_resp', seat: p2pSeat, accepted: true }); };
+      pendingUndoDecliner = () => { sendToHost({ type: 'undo_resp', seat: p2pSeat, accepted: false }); };
+      if (dlg && !dlg.open) dlg.showModal();
+      return;
+    }
+    if (msg.type === 'undo_declined' && activeTransport && !activeTransport.isHost) {
+      showToast(t('undoDeclined'));
+      return;
+    }
     if (!activeTransport || !activeTransport.isHost || !state || !fromPeer) return;
     const info = p2pPeers.get(fromPeer);
     if (!info || info.role !== 'player' || info.seat !== msg.seat) return;
+    if (msg.type === 'action_undo_req') {
+      if (!state.undoStack.length) { activeTransport.sendTo(fromPeer, { type: 'undo_declined' }); return; }
+      const dlg = $('undoReqDialog');
+      $('undoReqDesc').textContent = t('undoRequestDesc', { name: seatDisplayName(msg.seat) });
+      pendingUndoResolver = () => {
+        const prev = C.undoState(state);
+        if (prev) { state = prev; selectedTileUid = null; swapDraft = []; showToast(t('undoAccepted')); syncAllP2PPeers(); renderAll(); }
+      };
+      pendingUndoDecliner = () => { activeTransport.sendTo(fromPeer, { type: 'undo_declined' }); };
+      if (dlg && !dlg.open) dlg.showModal();
+      return;
+    }
+    if (msg.type === 'undo_resp') {
+      if (msg.accepted && state.undoStack.length) {
+        const prev = C.undoState(state);
+        if (prev) { controllerEpoch++; clearAiTimer(); state = prev; state.controllerEpoch = controllerEpoch; selectedTileUid = null; swapDraft = []; showToast(t('undoAccepted')); syncAllP2PPeers(); renderAll(); }
+      } else {
+        showToast(t('undoDeclined'));
+      }
+      return;
+    }
     if (msg.type === 'action_swap' && Array.isArray(msg.uids)) {
       try { C.submitSwapSelection(state, msg.seat, msg.uids, { skipUndo: true }); afterStateChange(); } catch { /* ignore */ }
       return;
@@ -7224,10 +7365,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     $('shareBtn').addEventListener('click', openShareDialog);
     $('resultShareBtn').addEventListener('click', openShareDialog);
     $('help').addEventListener('click', () => $('helpDialog').showModal());
-
-    $('tileIndexToggle').addEventListener('click', () => {
-      prefs.showIndex = !prefs.showIndex; savePrefs(); applyThemeAndIndex(); renderAll();
-    });
 
     $('swapRecBtn').addEventListener('click', () => {
       if (!state || state.phase !== 'swap') return;
@@ -7289,23 +7426,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       try { C.applySelfAction(state, viewingSeat, kong); selectedTileUid = null; afterStateChange(); }
       catch (err) { showToast(err.message); }
     });
-    $('hintBtn').addEventListener('click', () => {
-      if (!state) return;
-      if (state.phase === 'swap') {
-        swapDraft = AI.chooseSwapThree(state.players[viewingSeat].hand, 6);
-        renderTable();
-        return;
-      }
-      if (state.phase === 'dingque') {
-        const rec = AI.chooseDingqueSuit(state.players[viewingSeat].hand, 6);
-        showToast(t('recommendSuitToast', { suit: suitName(rec) }));
-        return;
-      }
-      if (state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
-      const pub = AI.makePublicView(state, viewingSeat);
-      const rec = AI.pickDiscard(pub, 6);
-      if (rec != null) { hintedTileUid = rec; selectedTileUid = rec; renderTable(); }
-    });
     $('puzzleHintBtn').addEventListener('click', () => {
       const pz = state && state.puzzleId ? C.PUZZLES.find(p => p.id === state.puzzleId) : null;
       if (pz) showToast(t('puzzleHintMsg', { tiles: pz.bestDiscards.join(' / ') }));
@@ -7316,12 +7436,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
     $('undoBtn').addEventListener('click', handleUndo);
     $('redoBtn').addEventListener('click', handleRedo);
-    $('mUndoBtn').addEventListener('click', handleUndo);
-    $('mRedoBtn').addEventListener('click', handleRedo);
+    $('mobUndoBtn').addEventListener('click', handleUndo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
-    $('mEvalBtn').addEventListener('click', toggleEval);
-    $('newRoundBtn').addEventListener('click', () => startNewHand({ rules: prefs.rules }));
-    $('mNewBtn').addEventListener('click', () => startNewHand({ rules: prefs.rules }));
+    $('newRoundBtn').addEventListener('click', requestNewRound);
     $('resultNextBtn').addEventListener('click', () => {
       const r = state.result || {};
       startNewHand({
@@ -7332,13 +7449,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       });
     });
     $('resultReplayBtn').addEventListener('click', () => {
+      resultDismissed = true;
       $('roundResult').hidden = true;
       setSideTab('record');
       if (window.matchMedia('(max-width: 959px)').matches) setMobileTab('record');
+      else renderAll();
     });
+    const reopenResult = () => {
+      if (!state || state.phase !== 'ended') return;
+      resultDismissed = false;
+      setMobileTab('table');
+      renderAll();
+    };
+    $('reopenResultBtn').addEventListener('click', reopenResult);
+    $('recordResultBtn').addEventListener('click', reopenResult);
 
     $('modeBtn').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
-    $('mModeBtn').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
+    $('mobModeBtn').addEventListener('click', () => { syncModeDialogFromState(); $('modeDialog').showModal(); });
 
     document.querySelectorAll('#modeSegRow .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -7367,8 +7494,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       const modeBtnActive = document.querySelector('#modeSegRow .seg-btn.active');
       playMode = modeBtnActive ? modeBtnActive.dataset.mode : 'solo';
       assistPolicy = $('assistPolicySelect').value;
-      prefs.felt = $('feltSelect').value;
-      prefs.showIndex = $('indexToggle').checked;
       document.querySelectorAll('[data-seat-type]').forEach(sel => { seatTypes[Number(sel.dataset.seatType)] = sel.value; });
       document.querySelectorAll('[data-seat-lv]').forEach(sel => { seatLevels[Number(sel.dataset.seatLv)] = Number(sel.value); });
       if (playMode === 'solo') seatTypes = ['human', 'ai', 'ai', 'ai'];
@@ -7443,6 +7568,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     $('curtainRevealBtn').addEventListener('click', () => { hidePassCurtain(); renderAll(); });
     $('undoAcceptBtn').addEventListener('click', () => {
       $('undoReqDialog').close();
+      pendingUndoDecliner = null;
       if (pendingUndoResolver) {
         const fn = pendingUndoResolver;
         pendingUndoResolver = null;
@@ -7452,7 +7578,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       }
     });
     $('undoDeclineBtn').addEventListener('click', () => {
-      $('undoReqDialog').close(); pendingUndoResolver = null; showToast(t('undoDeclined'));
+      $('undoReqDialog').close();
+      pendingUndoResolver = null;
+      if (pendingUndoDecliner) {
+        const fn = pendingUndoDecliner;
+        pendingUndoDecliner = null;
+        fn();
+      }
+      showToast(t('undoDeclined'));
     });
 
     $('helpFeltSelect').addEventListener('change', e => { prefs.felt = e.target.value; savePrefs(); applyThemeAndIndex(); });
@@ -7536,6 +7669,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (route.puzzle && C.PUZZLES.some(p => p.id === route.puzzle)) loadPuzzle(route.puzzle);
     else startNewHand({ rules: prefs.rules });
     applyLanguage();
+    if (route.room && P2P) {
+      const code = P2P.normalizeRoomCode(route.room);
+      if (code) {
+        playMode = 'p2p';
+        syncModeDialogFromState();
+        const inp = $('joinRoomInput');
+        if (inp) inp.value = code;
+        const dlg = $('modeDialog');
+        if (dlg && !dlg.open) dlg.showModal();
+        showToast(t('roomPrefilled', { code }));
+      }
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

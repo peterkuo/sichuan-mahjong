@@ -18,7 +18,7 @@ I write under the pen name TaiOne, which sounds like Taiwan.
 - **Modes**: Solo vs AI (Lv.1–6), Pass & Play (anti-peek curtain covering Swap-Three, Dingque, and turns), Online P2P (WebRTC / local BroadcastChannel + spectator mode), and 8 curated Sichuan puzzles.
 - **Evaluation (`◎ Eval`)**: Strict public-information Swap-Three, Dingque, shanten, ukeire, and **void-aware defense risk** recommendations.
 - **Record & Sharing**: Export/download/paste restore (`#ioDialog`), QR Code SVG share dialog, 18 languages (with RTL Arabic support), 4 eye-care felt themes, and portable `offline.html`.
-- **Fair Play & Privacy**: Pure virtual leisure points only (zero real money or gambling). Online P2P uses 257-bit SRA commutative encryption over 108 tiles with Swap-Three commitments. Local preferences stay on your device. Only online views on the public GitHub Pages host are counted via GoatCounter (no URL parameters or game data sent).
+- **Fair Play & Privacy**: Pure virtual leisure points only (zero real money or gambling). Online P2P uses host-authoritative sync with a 257-bit SRA-108 shuffle proof and strict per-seat hidden-tile isolation (clients and spectators never receive the wall or other players’ concealed tiles). Local preferences stay on your device. Only online views on the public GitHub Pages host are counted via GoatCounter (no URL parameters or game data sent).
 
 ## Install & Offline Use
 - **iPhone / iPad (Safari)**: Tap **Share** → **Add to Home Screen** → **Add**.

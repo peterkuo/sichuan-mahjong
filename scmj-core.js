@@ -717,7 +717,7 @@
     if (!isValidSwapSelection(p.hand, uids)) {
       throw new Error('Swap-3 requires 3 distinct tiles of the same suit from your hand');
     }
-    if (!o.skipUndo && state.players.every(pl => pl.swapSelected === null)) pushUndo(state);
+    if (!o.skipUndo) pushUndo(state);
     p.swapSelected = uids.slice();
     recordActionMeta(state, o);
 
@@ -756,7 +756,7 @@
     if (suit !== 0 && suit !== 1 && suit !== 2) throw new Error('Invalid void suit (must be 0, 1, or 2)');
     if (!state.players[seat]) throw new Error('Invalid seat: ' + seat);
     if (state.players[seat].voidSuit >= 0) return state;
-    if (!o.skipUndo && state.players.every(pl => pl.voidSuit < 0)) pushUndo(state);
+    if (!o.skipUndo) pushUndo(state);
     state.players[seat].voidSuit = suit;
     recordActionMeta(state, o);
 
@@ -880,7 +880,14 @@
         }
       }
       state.drawAudit = drawAudit;
-      state.log.push({ type: 'draw_game', flowerPigs: drawAudit.flowerPigs, tenpai: drawAudit.tenpaiSeats });
+      state.log.push({
+        type: 'draw_game',
+        flowerPigs: drawAudit.flowerPigs,
+        tenpai: drawAudit.tenpaiSeats,
+        refunds: drawAudit.refunds,
+        flowerPigTransfers: drawAudit.flowerPigTransfers,
+        daJiaoTransfers: drawAudit.daJiaoTransfers
+      });
     }
 
     const firstWinner = state.winEvents.length > 0 ? state.winEvents[0].seat : lastWinnerSeat;
@@ -1136,7 +1143,7 @@
     if (rawAct.type !== 'pass' && !state.pendingClaims[seat].some(c => c.type === rawAct.type)) {
       throw new Error('Illegal claim action ' + rawAct.type + ' for seat ' + seat);
     }
-    if (!o.skipUndo && Object.keys(state.claimDeclarations).length === 0) pushUndo(state);
+    if (!o.skipUndo) pushUndo(state);
     recordActionMeta(state, o);
 
     const huOpt = state.pendingClaims[seat].find(c => c.type === 'hu');

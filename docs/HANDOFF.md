@@ -86,3 +86,18 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
   - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\sichuan-mahjong`：`0 error(s), 0 warn(s)`
   - 回歸：`test-properties`（160 局）、`test-differential`（15 邊界 + 906 隨機）、`test-mutation`（12/12 killed）、`test-crypto-p2p`、`test-e2e-edge` 全過（`errors=0`）。
 - `[KNOWN_BUGS_CANDIDATE] [P2P 客端誤改空牌牆快照] 客端收到清空 wall/deck 與遮罩他家手牌的 sanitizeState 快照後仍直呼本地規則引擎套用動作，導致立即誤判流局／牌堆耗盡並汙染本機分數 -> 客端在 P2P 模式一律僅將動作 sendTo 房主權威驗證並等待 sync_state，嚴禁對已過濾快照執行本地回合推進。`
+
+## 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕（2026-12-26，`v002`）
+- **版本號**：`v001` → `v002`（已重建 `offline.html`）
+- **核心修繕項目**：
+  1. **P2P 連線、深連結與悔棋同步**：`init()` 接通 `#room=` URL 參數（自動開啟 `#modeDialog` 並預填房號）；`handleUndo()` 與 `handleP2PMessage()` 補齊跨網路悔棋同意請求（`action_undo_req` / `undo_req` / `undo_resp` / `undo_declined`）；下修 `p2pCryptoNote` / `helpCrypto` 過度宣稱，誠實標示為房主權威 SRA-108 洗牌證明＋逐席暗牌隔離同步。
+  2. **單機換三張／定缺可悔棋＋防誤觸＋手機 44px 熱區**：修復 `scmj-core.js` 中 `submitSwapSelection`、`submitDingque`、`submitClaimDeclaration` 在 AI 先行 `skipUndo` 後未壓入復原快照的 Bug；`#newRoundBtn` 局中改為 3 秒二次點擊防誤觸確認並以 Top-Layer Toast 提示（R098/R099）；移除 32px `.mobile-quick-bar`，全面將手機版 `.icon-btn`、`.act-btn`、`.tab-btn`、`.dq-btn`、`.claim-btn`、`.tool-btn` 放大至 `>= 44px`（R100），並在 `.hand-actions` 提供精簡手機 44px 悔棋／模式入口。
+  3. **去重複控件＋複盤閉環**：移除重複的 `#tileIndexToggle`、`#hintBtn` 與 `#modeDialog` 內重複外觀區塊（外觀統一收進 `#helpDialog`），將 7 項進階規則細項收進可摺疊 `<details>`，非單機模式自動隱藏頂欄 `#levelSelect`；終局關閉結算遮罩後顯示「📊 本局結算」（`#reopenResultBtn` / `#recordResultBtn`）隨時重開明細，並將刮風下雨金額與流局退稅／查花豬／查大叫流水完整寫入 `#moveLog`。
+  4. **18 語系同步**：`locales.js` 補齊全部新鍵值並維持 18 語系零缺鍵。
+- **自動化驗收結果（全綠）**：
+  - `node tools/offline.mjs`：重建成功
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\sichuan-mahjong`：0 error(s), 0 warn(s)
+  - `node tools/state-test.mjs`：1000 games, 0 errors
+  - `node tools/test-e2e-edge.mjs`：desktop(1280×800) 0px / mobile(390×844) 0px overflow，手機熱區 `>= 44px`、單機換三張／定缺悔棋、`#room=` 預填、`#newRoundBtn` 二次確認、P2P 4 分頁隔離、離線單檔全過（`errors=0`）
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs sichuan-mahjong`：5/5 gates PASS

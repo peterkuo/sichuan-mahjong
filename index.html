@@ -36,7 +36,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -61,7 +61,7 @@
             <span id="ruleTag" class="rule-tag">108 · 4-Fan Cap · Swap3</span>
             <span id="wallMeta" class="wall-meta" dir="ltr">#1 · Wall 55</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
-            <button id="tileIndexToggle" type="button" class="table-chip-btn" aria-pressed="true" data-text="indexShort">1m</button>
+            <button id="reopenResultBtn" type="button" class="table-chip-btn" hidden data-text="reopenResult">📊 Summary</button>
           </div>
 
           <!-- Top Seat (Seat 2 / Across) -->
@@ -153,15 +153,6 @@
           <!-- Claim Action Bar (Hu / Pong / Kong / Pass — NO Chi in Sichuan!) -->
           <div id="claimBar" class="claim-bar" hidden role="region" aria-label="Claim actions"></div>
 
-          <!-- Quick Mobile Toolbar -->
-          <div class="mobile-quick-bar">
-            <button id="mUndoBtn" type="button" class="mq-btn" aria-label="Undo">↶</button>
-            <button id="mRedoBtn" type="button" class="mq-btn" aria-label="Forward">↷</button>
-            <button id="mEvalBtn" type="button" class="mq-btn" data-text="evalShort">◎</button>
-            <button id="mNewBtn" type="button" class="mq-btn" data-text="newShort">↺</button>
-            <button id="mModeBtn" type="button" class="mq-btn" data-text="modeShort">☰</button>
-          </div>
-
           <!-- Self Hand & Melds Zone -->
           <div class="self-zone">
             <div id="seat0" class="self-meta">
@@ -182,11 +173,12 @@
 
             <!-- Action Row -->
             <div class="hand-actions">
+              <button id="mobUndoBtn" type="button" class="act-btn mob-only" aria-label="Undo">↶</button>
               <button id="discardBtn" type="button" class="act-btn primary" data-text="discard">Discard</button>
               <button id="zimoBtn" type="button" class="act-btn win-btn" hidden data-text="zimo">Self-Draw</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kong</button>
-              <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
               <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
+              <button id="mobModeBtn" type="button" class="act-btn mob-only" aria-label="Mode" aria-haspopup="dialog">☰</button>
             </div>
           </div>
 
@@ -259,6 +251,7 @@
           <div class="card-head">
             <h2 data-text="moveRecord">Record</h2>
             <div class="head-actions">
+              <button id="recordResultBtn" type="button" class="mini-btn" hidden data-text="reopenResult">📊 Summary</button>
               <button id="ioBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="recordIO">Save / Load</button>
               <button id="puzzleBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="puzzles">Puzzles</button>
             </div>
@@ -361,57 +354,45 @@
           <button type="button" class="seg-btn" data-preset="highFan5" data-text="preset5Fan">5-Fan High</button>
           <button type="button" class="seg-btn" data-preset="noSwapFast" data-text="presetNoSwap">No Swap Fast</button>
         </div>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="ruleFanCap">Fan cap</span>
-            <select id="rFanCap" class="ctrl-select">
-              <option value="3" data-text="cap3">3 Fan (8×)</option>
-              <option value="4" data-text="cap4">4 Fan (16×)</option>
-              <option value="5" data-text="cap5">5 Fan (32×)</option>
-              <option value="0" data-text="capNone">No cap</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleZimoBonus">Self-draw bonus</span>
-            <select id="rZimoBonus" class="ctrl-select">
-              <option value="fan" data-text="zimoFan">+1 Fan</option>
-              <option value="base" data-text="zimoBase">+1× Base</option>
-              <option value="none" data-text="zimoNone">None</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleSwapDir">Swap-Three direction</span>
-            <select id="rSwapDir" class="ctrl-select">
-              <option value="clockwise" data-text="dirCw">Clockwise</option>
-              <option value="ccw" data-text="dirCcw">Counter-CW</option>
-              <option value="across" data-text="dirAcross">Across</option>
-              <option value="random" data-text="dirRandom">Random</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="rulePoints">Virtual base pts</span>
-            <select id="rBasePts" class="ctrl-select">
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50">50</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="rSwapThree" type="checkbox" checked><span data-text="ruleSwapThree">Swap Three (換三張)</span></label>
-          <label class="switch-row"><input id="rMultiRon" type="checkbox" checked><span data-text="ruleMultiRon">Multiple Ron (一炮多響)</span></label>
-          <label class="switch-row"><input id="rGangTaxRefund" type="checkbox" checked><span data-text="ruleTaxRefund">Tax refund on draw (退稅)</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="indexToggle" type="checkbox" checked><span data-text="showIndex">Corner numeric/letter index</span></label>
-        </div>
+        <details id="advancedRulesBox" class="rules-details">
+          <summary data-text="advancedRules">Advanced rules</summary>
+          <div class="rules-grid">
+            <label class="field-check"><span data-text="ruleFanCap">Fan cap</span>
+              <select id="rFanCap" class="ctrl-select">
+                <option value="3" data-text="cap3">3 Fan (8×)</option>
+                <option value="4" data-text="cap4">4 Fan (16×)</option>
+                <option value="5" data-text="cap5">5 Fan (32×)</option>
+                <option value="0" data-text="capNone">No cap</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleZimoBonus">Self-draw bonus</span>
+              <select id="rZimoBonus" class="ctrl-select">
+                <option value="fan" data-text="zimoFan">+1 Fan</option>
+                <option value="base" data-text="zimoBase">+1× Base</option>
+                <option value="none" data-text="zimoNone">None</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleSwapDir">Swap-Three direction</span>
+              <select id="rSwapDir" class="ctrl-select">
+                <option value="clockwise" data-text="dirCw">Clockwise</option>
+                <option value="ccw" data-text="dirCcw">Counter-CW</option>
+                <option value="across" data-text="dirAcross">Across</option>
+                <option value="random" data-text="dirRandom">Random</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="rulePoints">Virtual base pts</span>
+              <select id="rBasePts" class="ctrl-select">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+            <label class="switch-row"><input id="rSwapThree" type="checkbox" checked><span data-text="ruleSwapThree">Swap Three (換三張)</span></label>
+            <label class="switch-row"><input id="rMultiRon" type="checkbox" checked><span data-text="ruleMultiRon">Multiple Ron (一炮多響)</span></label>
+            <label class="switch-row"><input id="rGangTaxRefund" type="checkbox" checked><span data-text="ruleTaxRefund">Tax refund on draw (退稅)</span></label>
+          </div>
+        </details>
       </div>
     </div>
     <div class="modal-actions">
@@ -525,7 +506,7 @@
       <footer class="help-footer">
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>

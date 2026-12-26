@@ -150,15 +150,29 @@ try {
   assert.equal(dInfo.moreAppsHref, 'https://peterkuo.github.io/webApps/');
   assert.match(dInfo.feedbackHref, /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=sichuan-mahjong/);
 
-  // Complete Swap-Three -> Dingque -> Playing flow!
+  // Complete Swap-Three -> verify Undo works in Solo -> Dingque -> verify Undo works in Solo -> Playing flow!
   await desk.client.eval(`document.getElementById('swapRecBtn').click()`);
   await wait(100);
   assert.equal(await desk.client.eval(`window.ScmjApp.getState().swapDraftLen`), 3);
   await desk.client.eval(`document.getElementById('swapConfirmBtn').click()`);
   await wait(350);
   assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'dingque');
+  // Undo after Swap-Three must return to swap phase even after AI auto-submitted!
+  await desk.client.eval(`document.getElementById('undoBtn').click()`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'swap', 'Solo Swap-Three must be undoable!');
+  await desk.client.eval(`document.getElementById('redoBtn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'dingque');
   await desk.client.eval(`document.getElementById('dqBtn0').click()`);
   await wait(350);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'playing');
+  // Undo after Dingque must return to dingque phase!
+  await desk.client.eval(`document.getElementById('undoBtn').click()`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'dingque', 'Solo Dingque must be undoable!');
+  await desk.client.eval(`document.getElementById('redoBtn').click()`);
+  await wait(150);
   assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), 'playing');
 
   // Verify void badges visible on all 4 seats
@@ -183,11 +197,21 @@ try {
   await wait(150);
   assert.equal(await desk.client.eval(`document.getElementById('paneSide').dataset.sideTab`), 'eval');
 
-  // Tile index toggle
-  await desk.client.eval(`document.getElementById('tileIndexToggle').click()`);
+  // New Round two-tap confirmation guard during active play (R099)
+  const beforeNewPhase = await desk.client.eval(`window.ScmjApp.getState().phase`);
+  await desk.client.eval(`document.getElementById('newRoundBtn').click()`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`window.ScmjApp.getState().phase`), beforeNewPhase, 'First tap on New Round during play must arm confirmation without wiping hand');
+  assert.equal(await desk.client.eval(`document.getElementById('newRoundBtn').classList.contains('confirm-arm')`), true);
+
+  // Tile index toggle inside Help dialog (consolidated single source of truth)
+  await desk.client.eval(`document.getElementById('help').click()`);
   await wait(80);
-  assert.equal(await desk.client.eval(`document.getElementById('tileIndexToggle').getAttribute('aria-pressed')`), 'false');
-  await desk.client.eval(`document.getElementById('tileIndexToggle').click()`);
+  await desk.client.eval(`document.getElementById('helpIndexToggle').click()`);
+  await wait(80);
+  assert.equal(await desk.client.eval(`document.getElementById('helpIndexToggle').checked`), false);
+  await desk.client.eval(`document.getElementById('helpIndexToggle').click()`);
+  await desk.client.eval(`document.getElementById('helpDialog').close()`);
 
   // Share QR SVG
   await desk.client.eval(`document.getElementById('shareBtn').click()`);
@@ -230,11 +254,17 @@ try {
   const mobHand = await mob.client.eval(`({
     rows: document.querySelectorAll('#playerHand .hand-row').length,
     tiles: document.querySelectorAll('#playerHand .tile-btn').length,
-    overflow: document.documentElement.scrollWidth - window.innerWidth
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    actMinH: Math.min(...[...document.querySelectorAll('.hand-actions .act-btn')].filter(b => !b.hidden).map(b => b.getBoundingClientRect().height)),
+    tabMinH: Math.min(...[...document.querySelectorAll('.mobile-tabs .tab-btn')].map(b => b.getBoundingClientRect().height)),
+    iconMinH: Math.min(...[...document.querySelectorAll('.topbar .icon-btn')].map(b => b.getBoundingClientRect().height))
   })`);
   assert.equal(mobHand.rows, 2, 'Mobile 14-tile hand must render in 2 rows!');
   assert.equal(mobHand.tiles, 14);
   assert.ok(mobHand.overflow <= 0, `Mobile overflow: ${mobHand.overflow}px`);
+  assert.ok(mobHand.actMinH >= 44, `Mobile .act-btn height ${mobHand.actMinH} < 44px`);
+  assert.ok(mobHand.tabMinH >= 44, `Mobile .tab-btn height ${mobHand.tabMinH} < 44px`);
+  assert.ok(mobHand.iconMinH >= 44, `Mobile .icon-btn height ${mobHand.iconMinH} < 44px`);
 
   for (const tabId of ['tabTracker', 'tabRecord', 'tabEval', 'tabTable']) {
     await mob.client.eval(`document.getElementById('${tabId}').click()`);
@@ -297,6 +327,20 @@ try {
   assert.equal(spSt.ownValidTileCount, 0, 'Spectator must NEVER receive concealed tiles');
   assert.equal(spSt.otherConcealedNonMaskedCount, 0, 'Spectator must NEVER receive other concealed tiles');
   assert.equal(spSt.wallArrayLen, 0, 'Spectator must NEVER receive wall tiles');
+
+  // ---- 5b. #room= deep link prefill check ----
+  const roomTab = await openTab(url + '?lang=zh-TW#room=ab12');
+  watchErrors(roomTab.client, 'room-deeplink');
+  await wait(450);
+  const roomDeep = await roomTab.client.eval(`({
+    dialogOpen: document.getElementById('modeDialog').open,
+    roomVal: document.getElementById('joinRoomInput').value,
+    lobbyVisible: !document.getElementById('p2pLobbyBox').hidden
+  })`);
+  assert.equal(roomDeep.dialogOpen, true, '#room= deep link must open mode dialog');
+  assert.equal(roomDeep.roomVal, 'AB12', '#room= deep link must prefill normalized room code');
+  assert.equal(roomDeep.lobbyVisible, true, '#room= deep link must show P2P lobby');
+  roomTab.client.close();
 
   // ---- 6. Standalone offline.html (file://) check ----
   const offUrl = 'file:///' + join(rootDir, 'offline.html').replaceAll('\\', '/');
