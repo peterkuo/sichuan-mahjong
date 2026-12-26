@@ -913,14 +913,14 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .result-card {
   position: relative;
   width: 100%;
-  max-width: 680px;
-  max-height: 92%;
+  max-width: min(96%, 1040px);
+  max-height: 95%;
   overflow-y: auto;
   border-radius: 14px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  padding: 14px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -948,12 +948,17 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .res-sc-delta { font-weight: 800; font-variant-numeric: tabular-nums; display: block; }
 .res-sc-delta.pos { color: #246a45; }
 .res-sc-delta.neg { color: var(--danger); }
-.showdown-hands { display: flex; flex-direction: column; gap: 5px; }
-.sd-row { padding: 5px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
-.sd-head { font-size: 0.74rem; font-weight: 700; margin-bottom: 3px; }
-.sd-tiles { display: flex; flex-wrap: wrap; gap: 1px; align-items: center; }
-.sd-tiles .mj-tile-sm { width: 23px; height: 31px; }
+.showdown-hands { display: flex; flex-direction: column; gap: 7px; }
+.sd-row { padding: 7px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+.sd-head { font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; }
+.sd-tiles { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.sd-tiles .meld-group { margin-right: 4px; gap: 2px; padding: 2px 3px; }
+.sd-tiles .mj-tile-sm { width: clamp(32px, 4.0vw, 52px); height: auto; aspect-ratio: 3 / 4; }
 .sd-tiles .ron-win-tile { margin-left: 5px; outline: 2px solid #b83227; border-radius: 3px; }
+@media (max-width: 959px) {
+  .result-card { max-width: 100%; max-height: 96%; padding: 12px 10px; }
+  .sd-tiles .mj-tile-sm { width: clamp(32px, 9.2vw, 40px); }
+}
 .result-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 
 /* Dialogs & Curtain */
@@ -1192,7 +1197,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
         <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
-        <span id="version" class="version-tag" dir="ltr">v004 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v005 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1675,7 +1680,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v004&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v005&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
@@ -1696,7 +1701,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v004';
+const RELEASE = 'v005';
 </script>
 <script>
 'use strict';
