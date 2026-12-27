@@ -115,3 +115,11 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
   - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\sichuan-mahjong`：0 error(s), 0 warn(s)
   - `node tools/test-e2e-edge.mjs`：`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=0px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=180x180, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-4tab-privacy=OK, offline-file=OK, errors=0`
 
+## Wave 2 規範對齊（`v006`，2026-12-27）
+- 對齊 `MAHJONG-GAME-SPEC.md` 與 `taiwan-mahjong` `v006` 母版金絲雀（未更動 `scmj-core.js` / `scmj-ai.js`）：
+  1. **`R163` 綠氈校準護眼主題**：於「？」外觀偏好新增 6 組護眼色票＋自訂 `<input type="color">`（相對亮度自動推導對比度 ≥ 7:1，18 語系完整，持久化至 `sichuan-mahjong:state:v1`）；深色模式下 27 張記牌矩陣、評估表、`.result-audit`、`.status-pill.on`、`.result-crypto` 與 `.app-toast` 全面 token 化。
+  2. **P2P 連線大廳收斂至 `☰ 模式`**：單機首屏維持純淨無連線按鈕，`#p2pLobbyBox` 補「連線大廳」標題與 `#p2pInviteBtn` 一鍵邀請 / QR 按鈕，對齊 `p2pCryptoNote` 靜態 fallback；將 `<select id="language">` 移入「？」外觀偏好消除 `header-language-select` 警告（`#modeDialog` 已無重複外觀區塊）。
+  3. **共通規範細節**：R105 `@media screen`、`#appToast` 預設 `display: none` 錨定頂部安全區、`.room-input` 防縮水、升版 `v006` 重建 `offline.html`、`test-e2e-edge.mjs` 補 CDP `setDownloadBehavior: deny`（R115）與連線大廳／R163 斷言。
+- **驗證結果（`v006`）**：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、`test-differential.mjs`、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 KILLED）、`state-test.mjs`（`--expose-gc`，1000 games / 0 errors）、`stability-smoke`（8/8 gates）、`test-e2e-edge.mjs`（0px / errors=0）全數 PASS。
+- **既有待補註記（非本次引起）**：`tools/test-properties.mjs:127` 仍沿用舊斷言（呼叫 3 次 `undoState`），但 `v002`（`6c6290b`）已刻意將 `scmj-core.js` 的 `pushUndo` 改為逐席記錄（4 換三＋4 定缺＋1 棄牌 = 9 次）；本次未改動核心引擎與舊測試，留待後續單獨更新 `test-properties.mjs`。另無 `--expose-gc` 時 `state-test.mjs` 於 Node v24 第 400 局觸發 V8 延遲回收警戒（63.1MB > 50MB），加 `--expose-gc` 即通過 1,000 局 0 錯誤。
+

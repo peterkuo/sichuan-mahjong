@@ -100,6 +100,8 @@ async function openTab(targetUrl) {
   await c.ready;
   await c.send('Runtime.enable');
   await c.send('Page.enable');
+  await c.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
+  await c.send('Page.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
   return { client: c, id: info.id };
 }
 
@@ -290,6 +292,45 @@ try {
     assert.equal(await desk.client.eval(expr), true, `Button #${id} failed`);
     await desk.client.eval(`document.querySelectorAll('dialog[open]').forEach(d=>d.close())`);
   }
+
+  // Verify Online Lobby lives inside Mode menu and not on solo home screen
+  const lobbyCheck = await desk.client.eval(`(() => {
+    const homeP2P = [...document.querySelectorAll('.topbar button, .side-toolbar button')].some(b => /p2p|連線/i.test(b.textContent || ''));
+    document.getElementById('modeBtn').click();
+    const title = document.querySelector('#p2pLobbyBox .p2p-lobby-title')?.textContent || '';
+    document.querySelector('#modeSegRow [data-mode="p2p"]').click();
+    const vis = !document.getElementById('p2pLobbyBox').hidden;
+    document.getElementById('modeDialog').close();
+    return { homeP2P, title, vis };
+  })()`);
+  assert.equal(lobbyCheck.homeP2P, false, 'Solo screen must not expose P2P button outside Mode menu');
+  assert.ok(lobbyCheck.title.includes('連線大廳'), 'Mode dialog P2P box must have Online Lobby heading');
+  assert.equal(lobbyCheck.vis, true, 'Online Lobby must open when P2P mode is selected');
+
+  // Verify R163 eye-care shell theme swatches + dark-mode tracker separation + custom color contrast
+  await desk.client.eval(`document.getElementById('sideTabTracker').click(); document.getElementById('help').click();`);
+  await wait(120);
+  const darkCheck = await desk.client.eval(`(() => {
+    document.querySelector('#helpShellSwatches [data-swatch="pineDark"]').click();
+    const cs = getComputedStyle(document.documentElement);
+    const cellBg = getComputedStyle(document.querySelector('#tileMatrix .tm-cell')).backgroundColor;
+    const tileRectFill = document.querySelector('#playerHand svg.mj-svg rect')?.getAttribute('fill');
+    return { shell: document.documentElement.dataset.shell, tone: document.documentElement.dataset.themeTone, bg: cs.getPropertyValue('--bg').trim(), cellBg, tileRectFill };
+  })()`);
+  assert.equal(darkCheck.shell, 'pineDark');
+  assert.equal(darkCheck.tone, 'dark');
+  assert.equal(darkCheck.bg, '#17211d');
+  assert.notEqual(darkCheck.cellBg, 'rgb(255, 255, 255)', 'Dark mode 27-tile tracker cell must not stay pure white');
+  assert.ok(darkCheck.tileRectFill && darkCheck.tileRectFill !== '#17211d', 'Mahjong tile face must remain light high-contrast');
+  await desk.client.eval(`(() => {
+    const inp = document.getElementById('helpShellColor');
+    inp.value = '#334433';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const customTone = await desk.client.eval(`({ shell: document.documentElement.dataset.shell, tone: document.documentElement.dataset.themeTone })`);
+  assert.equal(customTone.shell, 'custom');
+  assert.equal(customTone.tone, 'dark');
+  await desk.client.eval(`document.querySelector('#helpShellSwatches [data-swatch="warm"]').click(); document.getElementById('helpDialog').close();`);
 
   // ---- 2. Mobile 390x844: 2-row hand, 4 tabs, 0px overflow ----
   const mob = await openTab(url + '?lang=zh-TW');
