@@ -466,8 +466,7 @@
     cleanup({ keepTransport: true, keepToast: true });
     const o = { ...opts };
     const continuing = o.keepScores && state;
-    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) :
-      (playMode === 'solo' ? 0 : drawIndex(4));
+    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) : drawIndex(4);
     if (!continuing) o.dealerSeat = initialDealerSeat;
     selectedTileUid = null;
     swapDraft = [];

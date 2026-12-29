@@ -1973,7 +1973,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v007';
+const RELEASE = 'v008';
 </script>
 <script>
 'use strict';
@@ -6983,8 +6983,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     cleanup({ keepTransport: true, keepToast: true });
     const o = { ...opts };
     const continuing = o.keepScores && state;
-    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) :
-      (playMode === 'solo' ? 0 : drawIndex(4));
+    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) : drawIndex(4);
     if (!continuing) o.dealerSeat = initialDealerSeat;
     selectedTileUid = null;
     swapDraft = [];
