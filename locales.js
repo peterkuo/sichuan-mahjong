@@ -915,6 +915,61 @@ for (const [code, patch] of Object.entries(EXTRA_LOCALES)) {
   messages[code] = base;
 }
 
+// R250: virtual table points.
+{
+  const keys = ["pointTitle","pointBase","pointCap","pointExample","pointInteger","pointTable","pointOK","pointEach","pointRon","pointDraw","pointUnlimited"];
+  const labels = {
+    "en": ["Virtual points","Base points","Fan cap","Example","Whole numbers only","Table rules","Confirm","Per player","Discard win","Self-draw","No cap"],
+    "zh-TW": ["虛擬點數","底分","封頂番數","試算","請輸入整數","本桌規則","確認","每人","放槍","自摸","不封頂"],
+    "zh-CN": ["虚拟点数","底分","封顶番数","试算","请输入整数","本桌规则","确认","每人","放铳","自摸","不封顶"],
+    "ja": ["仮想点数","基本点","翻数の上限","計算例","整数を入力してください","卓のルール","確認","各自","ロン","ツモ","上限なし"],
+    "ko": ["가상 점수","기본 점수","최대 판수","계산 예시","정수를 입력하세요","테이블 규칙","확인","1인당","론","쯔모","제한 없음"],
+    "es": ["Puntos virtuales","Puntos base","Máximo de fan","Ejemplo","Solo enteros","Reglas de la mesa","Confirmar","Por jugador","Por descarte","Robo propio","Sin límite"],
+    "pt": ["Pontos virtuais","Pontos base","Limite de fan","Exemplo","Apenas inteiros","Regras da mesa","Confirmar","Por jogador","Por descarte","Compra própria","Sem limite"],
+    "fr": ["Points virtuels","Points de base","Plafond de fan","Exemple","Entiers uniquement","Règles de la table","Confirmer","Par joueur","Sur défausse","Pioche personnelle","Sans plafond"],
+    "de": ["Virtuelle Punkte","Grundpunkte","Fan-Limit","Beispiel","Nur ganze Zahlen","Tischregeln","Bestätigen","Pro Person","Abwurf","Selbst gezogen","Ohne Limit"],
+    "it": ["Punti virtuali","Punti base","Limite di fan","Esempio","Solo numeri interi","Regole del tavolo","Conferma","Per giocatore","Su scarto","Pesca propria","Senza limite"],
+    "ru": ["Виртуальные очки","Базовые очки","Лимит фанов","Пример","Только целые числа","Правила стола","Подтвердить","На игрока","Со сброса","Самовзятие","Без лимита"],
+    "tr": ["Sanal puanlar","Taban puan","Fan sınırı","Örnek","Yalnızca tam sayılar","Masa kuralları","Onayla","Kişi başı","Atılan taş","Kendi çekişi","Sınırsız"],
+    "ar": ["نقاط افتراضية","النقاط الأساسية","حد الفان","مثال","أعداد صحيحة فقط","قواعد الطاولة","تأكيد","لكل لاعب","من رمية","سحب ذاتي","بلا حد"],
+    "hi": ["आभासी अंक","आधार अंक","फान सीमा","उदाहरण","केवल पूर्णांक","मेज़ के नियम","पुष्टि करें","प्रति खिलाड़ी","छोड़ी गई टाइल","खुद निकाली टाइल","कोई सीमा नहीं"],
+    "bn": ["ভার্চুয়াল পয়েন্ট","ভিত্তি পয়েন্ট","ফান সীমা","উদাহরণ","শুধু পূর্ণসংখ্যা","টেবিলের নিয়ম","নিশ্চিত করুন","প্রতি খেলোয়াড়","ফেলা টাইল","নিজে তোলা","সীমা নেই"],
+    "id": ["Poin virtual","Poin dasar","Batas fan","Contoh","Bilangan bulat saja","Aturan meja","Konfirmasi","Per pemain","Dari buangan","Ambil sendiri","Tanpa batas"],
+    "vi": ["Điểm ảo","Điểm cơ bản","Giới hạn phán","Ví dụ","Chỉ nhập số nguyên","Luật bàn","Xác nhận","Mỗi người","Ăn quân đánh ra","Tự bốc","Không giới hạn"],
+    "th": ["แต้มเสมือน","แต้มพื้นฐาน","จำกัดฟาน","ตัวอย่าง","จำนวนเต็มเท่านั้น","กติกาโต๊ะ","ยืนยัน","ต่อคน","ชนะจากไพ่ทิ้ง","จั่วเอง","ไม่จำกัด"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    keys.forEach((key, i) => { dict[key] = labels[lang][i]; });
+  }
+}
+
+// Public wall and room information.
+{
+  const labels = {
+    "en": ["Wall break","First stack from right","Start hand","Waiting for host"],
+    "zh-TW": ["開門牆 · 右起跳過墩數","起牌牆 · 右起第幾墩","開始發牌","等待房主開局"],
+    "zh-CN": ["开门牌墙 · 从右跳过的墩数","起牌墙 · 从右第几墩","开始发牌","等待房主开局"],
+    "ja": ["開門・右から飛ばす幢数","取り出し位置・右から","対局開始","親の開始待ち"],
+    "ko": ["개문 위치","오른쪽부터 시작 위치","시작","방장 대기 중"],
+    "es": ["Corte del muro","Pila desde la derecha","Comenzar","Esperando al anfitrión"],
+    "pt": ["Corte do muro","Pilha da direita","Começar","Aguardando o anfitrião"],
+    "fr": ["Ouverture du mur","Pile depuis la droite","Commencer","En attente de l’hôte"],
+    "de": ["Mauerdurchbruch","Stapel von rechts","Spiel starten","Warte auf Gastgeber"],
+    "it": ["Apertura del muro","Pila da destra","Inizia","In attesa dell’ospite"],
+    "ru": ["Разрыв стены","Стопка справа","Начать","Ожидание ведущего"],
+    "tr": ["Duvar açıklığı","Sağdan ilk yığın","Başla","Kurucu bekleniyor"],
+    "ar": ["فتح الجدار","الرصة من اليمين","بدء اللعب","بانتظار المضيف"],
+    "hi": ["दीवार खोलें","दाईं ओर से ढेर","शुरू करें","मेज़बान की प्रतीक्षा"],
+    "bn": ["দেয়াল খোলা","ডান দিক থেকে স্তূপ","শুরু করুন","হোস্টের অপেক্ষা"],
+    "id": ["Bukaan dinding","Tumpukan dari kanan","Mulai","Menunggu tuan rumah"],
+    "vi": ["Mở tường","Chồng từ bên phải","Bắt đầu","Chờ chủ phòng"],
+    "th": ["เปิดกำแพง","กองจากขวา","เริ่มเล่น","รอเจ้าของห้อง"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    [dict.wallBreak, dict.firstStack, dict.roomStart, dict.waitHost] = labels[lang];
+  }
+}
+
 function detectLanguage(languages, fallback) {
   const primary = (Array.isArray(languages) && languages.length ? languages[0] : fallback) || '';
   const tag = String(primary).trim().toLowerCase();

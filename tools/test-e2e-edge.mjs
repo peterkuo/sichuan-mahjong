@@ -401,13 +401,16 @@ try {
   const spSt = await spec.client.eval(`window.ScmjApp.getState()`);
   assert.equal(hSt.room, 'SC77');
   assert.equal(gSt.room, 'SC77');
-  assert.equal(gSt.p2pSeat, 1, 'Guest 1 must get seat 1');
-  assert.match(await guest.client.eval(`document.getElementById('seat0Name')?.textContent`), /West \(You\)/, 'P2P guest at seat 1 must see West (You)');
-  assert.equal(g2St.p2pSeat, 2, 'Guest 2 must dynamically get seat 2 without collision');
-  assert.match(await guest2.client.eval(`document.getElementById('seat0Name')?.textContent`), /North \(You\)/, 'P2P guest at seat 2 must see North (You)');
-  assert.deepEqual(hSt.seatTypes, ['human', 'human', 'human', 'ai'], 'Host must track 3 humans + 1 AI backfill');
-  assert.equal(gSt.ownValidTileCount, 13, 'Guest 1 must receive own 13 tiles');
-  assert.equal(g2St.ownValidTileCount, 13, 'Guest 2 must receive own 13 tiles');
+  for (const [tab, player] of [[guest, gSt], [guest2, g2St]]) {
+    const who = await tab.client.eval("document.getElementById('seat0Name')?.textContent");
+    assert.equal(who, ['South', 'West', 'North', 'East'][player.p2pSeat] + ' (You)');
+  }
+  const drawnSeats = [0, gSt.p2pSeat, g2St.p2pSeat];
+  assert.equal(new Set(drawnSeats).size, 3, 'Three distinct human seats');
+  assert.ok(drawnSeats.every(n => Number.isInteger(n) && n >= 0 && n < 4));
+  assert.deepEqual(hSt.seatTypes, [0, 1, 2, 3].map(n => drawnSeats.includes(n) ? 'human' : 'ai'));
+  assert.equal(gSt.ownValidTileCount, 13 + Number(gSt.p2pSeat === hSt.dealerSeat), 'Dealer receives the extra tile');
+  assert.equal(g2St.ownValidTileCount, 13 + Number(g2St.p2pSeat === hSt.dealerSeat), 'Dealer receives the extra tile');
   assert.equal(gSt.otherConcealedNonMaskedCount, 0, 'Guest 1 must NEVER receive other concealed tiles');
   assert.equal(g2St.otherConcealedNonMaskedCount, 0, 'Guest 2 must NEVER receive other concealed tiles');
   assert.equal(gSt.wallArrayLen, 0, 'Guest 1 must NEVER receive wall tiles');

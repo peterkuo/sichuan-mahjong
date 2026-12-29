@@ -57,7 +57,8 @@
         <div class="table-felt">
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
-            <span id="ruleTag" class="rule-tag">108 · 4-Fan Cap · Swap3</span>
+            <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
+            <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">108 · 4-Fan Cap · Swap3</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">#1 · Wall 55</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <button id="reopenResultBtn" type="button" class="table-chip-btn" hidden data-text="reopenResult">📊 Summary</button>
@@ -308,6 +309,12 @@
   </dialog>
 
   <!-- Mode / Rules / P2P Dialog -->
+  <dialog id="pointNotice" class="modal-dialog" aria-labelledby="pointTitle">
+    <h2 id="pointTitle" data-text="pointTable">Table rules</h2>
+    <div class="point-terms" id="pointTerms"></div>
+    <button type="button" class="act-btn primary" id="pointAccept" data-text="pointOK">Confirm</button>
+  </dialog>
+
   <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
     <div class="dialog-head">
       <h2 id="modeDialogTitle" data-text="modeMenu">☰ Mode &amp; Rules</h2>
@@ -347,6 +354,8 @@
             </select>
           </div>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
+          <button id="roomBegin" type="button" class="act-btn primary" hidden data-text="roomStart">Start</button>
+          <div id="roomWait" hidden data-text="waitHost"></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
             <button id="p2pInviteBtn" type="button" class="mini-btn primary-mini" data-text="inviteQr">Invite / QR</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI Takeover)</button>
@@ -363,17 +372,27 @@
           <button type="button" class="seg-btn" data-preset="highFan5" data-text="preset5Fan">5-Fan High</button>
           <button type="button" class="seg-btn" data-preset="noSwapFast" data-text="presetNoSwap">No Swap Fast</button>
         </div>
+        <fieldset class="point-card" id="pointCard">
+          <legend data-text="pointTitle">Virtual points</legend>
+          <div class="point-picks" id="pointPicks">
+            <button type="button" data-values="5/3" dir="ltr">5 / 3</button>
+            <button type="button" data-values="10/4" dir="ltr">10 / 4</button>
+            <button type="button" data-values="20/5" dir="ltr">20 / 5</button>
+            <button type="button" data-values="50/0" dir="ltr">50 / 0</button>
+          </div>
+          <div class="point-fields">
+            <label><span data-text="pointBase"></span>
+              <input class="ctrl-select" id="points-basePts" type="number" inputmode="numeric" min="1" max="99999" step="1" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+            <label><span data-text="pointCap"></span>
+              <input class="ctrl-select" id="points-fanCap" type="number" inputmode="numeric" min="0" max="12" step="1" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+          </div>
+          <output id="pointPreview" aria-live="polite"></output>
+        </fieldset>
         <details id="advancedRulesBox" class="rules-details">
           <summary data-text="advancedRules">Advanced rules</summary>
           <div class="rules-grid">
-            <label class="field-check"><span data-text="ruleFanCap">Fan cap</span>
-              <select id="rFanCap" class="ctrl-select">
-                <option value="3" data-text="cap3">3 Fan (8×)</option>
-                <option value="4" data-text="cap4">4 Fan (16×)</option>
-                <option value="5" data-text="cap5">5 Fan (32×)</option>
-                <option value="0" data-text="capNone">No cap</option>
-              </select>
-            </label>
             <label class="field-check"><span data-text="ruleZimoBonus">Self-draw bonus</span>
               <select id="rZimoBonus" class="ctrl-select">
                 <option value="fan" data-text="zimoFan">+1 Fan</option>
@@ -387,14 +406,6 @@
                 <option value="ccw" data-text="dirCcw">Counter-CW</option>
                 <option value="across" data-text="dirAcross">Across</option>
                 <option value="random" data-text="dirRandom">Random</option>
-              </select>
-            </label>
-            <label class="field-check"><span data-text="rulePoints">Virtual base pts</span>
-              <select id="rBasePts" class="ctrl-select">
-                <option value="5">5</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
               </select>
             </label>
             <label class="switch-row"><input id="rSwapThree" type="checkbox" checked><span data-text="ruleSwapThree">Swap Three (換三張)</span></label>

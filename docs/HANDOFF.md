@@ -123,3 +123,6 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
 - **驗證結果（`v006`）**：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、`test-differential.mjs`、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 KILLED）、`state-test.mjs`（`--expose-gc`，1000 games / 0 errors）、`stability-smoke`（8/8 gates）、`test-e2e-edge.mjs`（0px / errors=0）全數 PASS。
 - **既有待補註記（非本次引起）**：`tools/test-properties.mjs:127` 仍沿用舊斷言（呼叫 3 次 `undoState`），但 `v002`（`6c6290b`）已刻意將 `scmj-core.js` 的 `pushUndo` 改為逐席記錄（4 換三＋4 定缺＋1 棄牌 = 9 次）；本次未改動核心引擎與舊測試，留待後續單獨更新 `test-properties.mjs`。另無 `--expose-gc` 時 `state-test.mjs` 於 Node v24 第 400 局觸發 V8 延遲回收警戒（63.1MB > 50MB），加 `--expose-gc` 即通過 1,000 局 0 錯誤。
 
+## v007 回歸檢查
+
+川麻支援分開設定底分與封頂番數。0 代表不封頂，試算沿用本桌自摸加番或加底。開房及牌譜保留原分值。更新 v002 起逐席復原的舊測試，驗證九步復原與重做。新增連線抽位定莊、擲骰切牆、按墩發牌及牌譜紀錄。

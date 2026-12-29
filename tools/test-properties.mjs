@@ -113,23 +113,33 @@ for (let g = 0; g < 160; g++) {
 // Undo/Forward strict symmetry check (including setup phases!)
 {
   let st = C.createNewHand({ seed: 777, rules: { swapThree: true } });
-  const snap0 = JSON.stringify({ phase: st.phase, hands: st.players.map(p => p.hand), scores: st.scores });
-  for (let s = 0; s < 4; s++) C.submitSwapSelection(st, s, AI.chooseSwapThree(st.players[s].hand, 6));
-  for (let s = 0; s < 4; s++) C.submitDingque(st, s, AI.chooseDingqueSuit(st.players[s].hand, 6));
+  // Four individual swaps, four suit selections and a discard are nine undoable actions.
+  const snapshot = () => JSON.stringify({
+    phase: st.phase, turn: st.currentTurn, wallStart: st.wallStart, scores: st.scores,
+    seats: st.players.map(p => [p.hand, p.swapSelected, p.voidSuit, p.discards])
+  });
+  const steps = [snapshot()];
+  for (let s = 0; s < 4; s++) {
+    C.submitSwapSelection(st, s, AI.chooseSwapThree(st.players[s].hand, 6));
+    steps.push(snapshot());
+  }
+  for (let s = 0; s < 4; s++) {
+    C.submitDingque(st, s, AI.chooseDingqueSuit(st.players[s].hand, 6));
+    steps.push(snapshot());
+  }
   assert.equal(st.phase, 'playing');
   const d0 = st.players[st.currentTurn].hand[0];
   C.applyDiscard(st, st.currentTurn, d0);
-  const afterDiscard = JSON.stringify({ turn: st.currentTurn, wallStart: st.wallStart, scores: st.scores });
-
-  st = C.undoState(st);
-  st = C.undoState(st);
-  st = C.undoState(st);
-  assert.equal(JSON.stringify({ phase: st.phase, hands: st.players.map(p => p.hand), scores: st.scores }), snap0, 'Undo must restore setup start!');
-
-  st = C.redoState(st);
-  st = C.redoState(st);
-  st = C.redoState(st);
-  assert.equal(JSON.stringify({ turn: st.currentTurn, wallStart: st.wallStart, scores: st.scores }), afterDiscard, 'Forward must restore exact state!');
+  steps.push(snapshot());
+  assert.equal(st.undoStack.length, 9);
+  for (let i = 8; i >= 0; i--) {
+    st = C.undoState(st);
+    assert.equal(snapshot(), steps[i], 'Undo must restore step ' + i);
+  }
+  for (let i = 1; i <= 9; i++) {
+    st = C.redoState(st);
+    assert.equal(snapshot(), steps[i], 'Redo must restore step ' + i);
+  }
 }
 
 // Record export/import roundtrip

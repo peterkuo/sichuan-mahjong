@@ -1365,3 +1365,54 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.point-card {
+  min-inline-size: 0;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: .86rem;
+}
+.point-card legend { padding: 0 5px; font-weight: 700; }
+.point-picks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.point-picks button {
+  flex: 1 0 auto; min-height: 44px; padding: 4px 8px;
+  background: var(--surface); color: inherit; font: inherit;
+  border: 1px solid var(--line); border-radius: 9px; cursor: pointer;
+}
+.point-picks button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; font-weight: 700; }
+.point-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr)); gap: 10px; }
+.point-fields label { display: grid; align-content: end; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.point-fields input { box-sizing: border-box; width: 100%; min-height: 44px; font-size: 16px; cursor: text; font-variant-numeric: tabular-nums; }
+.point-fields input[aria-invalid="true"] { outline: 2px solid #bf4938; }
+.point-card output, .point-terms { display: block; margin-block-start: 10px; line-height: 1.55; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: pre-line; }
+.point-card:disabled { opacity: .86; }
+.point-card:disabled input { opacity: 1; color: inherit; }
+#pointNotice { padding: 18px; }
+#pointNotice h2 { font-size: 1.05rem; margin: 0; }
+#pointNotice button { margin-top: 12px; min-height: 44px; width: 100%; }
+
+button.rule-tag { font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.rule-tag::after { content: " ⓘ"; }
+.wall-meta { flex-shrink: 0; font-weight: 700; }
+.compass-wind { white-space: nowrap; }
+#pointNotice { max-height: 85dvh; overflow: auto; }
+
+.point-picks:has(button:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) {
+  .point-picks:has(button:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+#openingInfo {
+  flex: none; font-size: .78rem; line-height: 1.35; font-weight: 700;
+  letter-spacing: .01em; padding: 2px 6px; color: inherit;
+}
+#roomBegin { width: 100%; min-height: 44px; margin-top: 8px; }
+#roomWait { padding: 8px 0; text-align: center; }
+.table-meta-bar .rule-tag { min-width: 0; }
+@media (max-width: 480px) {
+  .table-meta-bar { gap: 3px; }
+  .table-meta-bar .crypto-badge { min-width: 0; }
+  #openingInfo { padding-inline: 3px; font-size: .72rem; }
+}

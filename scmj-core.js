@@ -25,7 +25,7 @@
     swapThree: true,         // 換三張
     swapDir: 'clockwise',    // 'clockwise' (+1) | 'ccw' (+3) | 'across' (+2) | 'random'
     multiRon: true,          // 一炮多響
-    fanCap: 4,               // 3 | 4 | 5 | 0 (不封頂)
+    fanCap: 4,               // 1–12 | 0 (不封頂)
     zimoBonus: 'fan',        // 'fan' (自摸加番) | 'base' (自摸加底) | 'none'
     gangTaxRefund: true,     // 流局未下叫退稅
     basePts: 10,             // 虛擬底分 (純休閒零賭博)
@@ -39,16 +39,24 @@
     noSwapFast: Object.assign({}, DEFAULT_RULES, { swapThree: false, fanCap: 4, multiRon: true })
   };
 
+  function validTablePoint(key, value) {
+    if (!Number.isSafeInteger(value)) return false;
+    if (key === 'basePts') return value >= 1 && value <= 99999;
+    if (key === 'fanCap') return value >= 0 && value <= 12;
+    return false;
+  }
+
   function normalizeRules(r) {
     const o = Object.assign({}, DEFAULT_RULES, r || {});
     o.swapThree = Boolean(o.swapThree);
     o.swapDir = ['clockwise', 'ccw', 'across', 'random'].includes(o.swapDir) ? o.swapDir : 'clockwise';
     o.multiRon = Boolean(o.multiRon);
-    o.fanCap = [0, 3, 4, 5].includes(Number(o.fanCap)) ? Number(o.fanCap) : 4;
+    if (typeof o.fanCap === 'string' && /^[0-9]+$/.test(o.fanCap)) o.fanCap = Number(o.fanCap);
+    o.fanCap = validTablePoint('fanCap', o.fanCap) ? o.fanCap : DEFAULT_RULES.fanCap;
     o.zimoBonus = ['fan', 'base', 'none'].includes(o.zimoBonus) ? o.zimoBonus : 'fan';
     o.gangTaxRefund = Boolean(o.gangTaxRefund);
-    const validBases = [5, 10, 20, 50];
-    o.basePts = validBases.includes(Number(o.basePts)) ? Number(o.basePts) : 10;
+    if (typeof o.basePts === 'string' && /^[0-9]+$/.test(o.basePts)) o.basePts = Number(o.basePts);
+    o.basePts = validTablePoint('basePts', o.basePts) ? o.basePts : DEFAULT_RULES.basePts;
     o.handsPerMatch = [1, 4, 8].includes(Number(o.handsPerMatch)) ? Number(o.handsPerMatch) : 4;
     return o;
   }
@@ -303,6 +311,14 @@
 
   // ---- Exact Sichuan Bloody Battle Fan Scorer ----
   // Returns { valid, rawFan, cappedFan, fan, mult, items, payPerLoser, decomp }
+  function fanPayment(rawFan, isZimo, rules) {
+    const cappedFan = rules.fanCap > 0 ? Math.min(rawFan, rules.fanCap) : rawFan;
+    const mult = Math.pow(2, cappedFan);
+    const baseAdd = (isZimo && rules.zimoBonus === 'base') ? rules.basePts : 0;
+    const payPerLoser = rules.basePts * mult + baseAdd;
+    return { cappedFan, mult, baseAdd, payPerLoser };
+  }
+
   function scoreHand(ctx) {
     const rules = normalizeRules(ctx.rules);
     const openMelds = ctx.openMelds || [];
@@ -392,10 +408,7 @@
 
       const rawFan = items.reduce((s, it) => s + it.fan, 0);
       if (rawFan === 0 && items.length === 0) items.push({ key: 'pinghu', fan: 0 });
-      const cappedFan = rules.fanCap > 0 ? Math.min(rawFan, rules.fanCap) : rawFan;
-      const mult = Math.pow(2, cappedFan);
-      const baseAdd = (ctx.isZimo && rules.zimoBonus === 'base') ? rules.basePts : 0;
-      const payPerLoser = rules.basePts * mult + baseAdd;
+      const { cappedFan, mult, baseAdd, payPerLoser } = fanPayment(rawFan, ctx.isZimo, rules);
 
       if (!best || payPerLoser > best.payPerLoser || (payPerLoser === best.payPerLoser && rawFan > best.rawFan)) {
         best = {
@@ -575,6 +588,36 @@
     };
   }
 
+  // Relative to East, seat order is counter-clockwise. The wall runs clockwise.
+  function wallOpening(dice, size, dealerSeat) {
+    if (!Array.isArray(dice) || dice.length !== 2 ||
+        !dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) throw new RangeError('Invalid dice');
+    const total = dice.reduce((a, b) => a + b, 0);
+    const side = (total - 1) % 4;
+    const skip = Math.min(...dice);
+    const stacks = size === 108 ? [14, 13, 14, 13] : Array(4).fill(size / 8);
+    let offset = 0;
+    for (let w = 0; w !== side; w = (w + 3) % 4) offset += stacks[w];
+    let first = side;
+    let index = skip;
+    while (index >= stacks[first]) {
+      index -= stacks[first];
+      first = (first + 3) % 4;
+    }
+    return {
+      dice: dice.slice(), side: (dealerSeat + side) % 4, skip,
+      firstSeat: (dealerSeat + first) % 4, firstStack: index + 1,
+      offset: ((offset + skip) * 2) % size
+    };
+  }
+
+  function cutWall(wall, opening) {
+    if (!opening) return wall;
+    return wall.slice(opening.offset).concat(wall.slice(0, opening.offset));
+  }
+
+
+
   function createNewHand(opts) {
     const o = opts || {};
     const rules = normalizeRules(o.rules);
@@ -582,13 +625,17 @@
     const handNumber = o.handNumber || 1;
     const seed = o.seed != null ? o.seed : Math.floor(Math.random() * 0xffffffff);
     const rng = createRng(seed);
-    const wall = o.wall ? o.wall.slice() : shuffleArray(T.buildSichuanDeckUids(), rng);
+    const uncut = o.wall ? o.wall.slice() : shuffleArray(T.buildSichuanDeckUids(), rng);
+    const opening = o.dice ? wallOpening(o.dice, uncut.length, dealerSeat) : null;
+    const wall = cutWall(uncut, opening);
     const players = [0, 1, 2, 3].map(makeInitialPlayer);
     const swapOffset = rules.swapThree ? resolveSwapOffset(rules.swapDir, rng) : 0;
 
     const state = {
       rules,
       seed,
+      opening,
+      initialDealerSeat: o.initialDealerSeat ?? 0,
       dealerSeat,
       handNumber,
       scores: o.scores ? o.scores.slice() : [0, 0, 0, 0],
@@ -625,11 +672,14 @@
     };
 
     // Deal 13 tiles each, plus 14th to dealer (wall remaining = 55)
-    for (let i = 0; i < 13; i++) {
+    // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
+    for (let taken = 0; taken < 13;) {
+      const packet = opening ? Math.min(4, 13 - taken) : 1;
       for (let off = 0; off < 4; off++) {
-        const s = (dealerSeat + off) % 4;
-        players[s].hand.push(state.wall[state.wallStart++]);
+        const seat = (dealerSeat + off) % 4;
+        for (let j = 0; j < packet; j++) players[seat].hand.push(state.wall[state.wallStart++]);
       }
+      taken += packet;
     }
     const dealerExtra = state.wall[state.wallStart++];
     players[dealerSeat].hand.push(dealerExtra);
@@ -1267,6 +1317,8 @@
     const payload = {
       rules: state.rules,
       seed: state.seed,
+      opening: state.opening || null,
+      initialDealerSeat: state.initialDealerSeat ?? 0,
       dealerSeat: state.dealerSeat,
       handNumber: state.handNumber,
       scores: state.scores,
@@ -1507,6 +1559,8 @@
     DEFAULT_RULES,
     RULE_PRESETS,
     PUZZLES,
+    wallOpening,
+    validTablePoint,
     normalizeRules,
     detectPreset,
     encodeRules,
@@ -1527,6 +1581,7 @@
     canWinCounts,
     getWaitsForCounts,
     countRoots,
+    fanPayment,
     scoreHand,
     computeMaxWaitScore,
     activeSeats,

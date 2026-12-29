@@ -1379,6 +1379,57 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.point-card {
+  min-inline-size: 0;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: .86rem;
+}
+.point-card legend { padding: 0 5px; font-weight: 700; }
+.point-picks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.point-picks button {
+  flex: 1 0 auto; min-height: 44px; padding: 4px 8px;
+  background: var(--surface); color: inherit; font: inherit;
+  border: 1px solid var(--line); border-radius: 9px; cursor: pointer;
+}
+.point-picks button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; font-weight: 700; }
+.point-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr)); gap: 10px; }
+.point-fields label { display: grid; align-content: end; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.point-fields input { box-sizing: border-box; width: 100%; min-height: 44px; font-size: 16px; cursor: text; font-variant-numeric: tabular-nums; }
+.point-fields input[aria-invalid="true"] { outline: 2px solid #bf4938; }
+.point-card output, .point-terms { display: block; margin-block-start: 10px; line-height: 1.55; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: pre-line; }
+.point-card:disabled { opacity: .86; }
+.point-card:disabled input { opacity: 1; color: inherit; }
+#pointNotice { padding: 18px; }
+#pointNotice h2 { font-size: 1.05rem; margin: 0; }
+#pointNotice button { margin-top: 12px; min-height: 44px; width: 100%; }
+
+button.rule-tag { font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.rule-tag::after { content: " ⓘ"; }
+.wall-meta { flex-shrink: 0; font-weight: 700; }
+.compass-wind { white-space: nowrap; }
+#pointNotice { max-height: 85dvh; overflow: auto; }
+
+.point-picks:has(button:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) {
+  .point-picks:has(button:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+#openingInfo {
+  flex: none; font-size: .78rem; line-height: 1.35; font-weight: 700;
+  letter-spacing: .01em; padding: 2px 6px; color: inherit;
+}
+#roomBegin { width: 100%; min-height: 44px; margin-top: 8px; }
+#roomWait { padding: 8px 0; text-align: center; }
+.table-meta-bar .rule-tag { min-width: 0; }
+@media (max-width: 480px) {
+  .table-meta-bar { gap: 3px; }
+  .table-meta-bar .crypto-badge { min-width: 0; }
+  #openingInfo { padding-inline: 3px; font-size: .72rem; }
+}
 </style>
 </head>
 <body>
@@ -1409,7 +1460,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
         <div class="table-felt">
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
-            <span id="ruleTag" class="rule-tag">108 · 4-Fan Cap · Swap3</span>
+            <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
+            <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">108 · 4-Fan Cap · Swap3</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">#1 · Wall 55</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <button id="reopenResultBtn" type="button" class="table-chip-btn" hidden data-text="reopenResult">📊 Summary</button>
@@ -1660,6 +1712,12 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   </dialog>
 
   <!-- Mode / Rules / P2P Dialog -->
+  <dialog id="pointNotice" class="modal-dialog" aria-labelledby="pointTitle">
+    <h2 id="pointTitle" data-text="pointTable">Table rules</h2>
+    <div class="point-terms" id="pointTerms"></div>
+    <button type="button" class="act-btn primary" id="pointAccept" data-text="pointOK">Confirm</button>
+  </dialog>
+
   <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
     <div class="dialog-head">
       <h2 id="modeDialogTitle" data-text="modeMenu">☰ Mode &amp; Rules</h2>
@@ -1699,6 +1757,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
             </select>
           </div>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
+          <button id="roomBegin" type="button" class="act-btn primary" hidden data-text="roomStart">Start</button>
+          <div id="roomWait" hidden data-text="waitHost"></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
             <button id="p2pInviteBtn" type="button" class="mini-btn primary-mini" data-text="inviteQr">Invite / QR</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI Takeover)</button>
@@ -1715,17 +1775,27 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <button type="button" class="seg-btn" data-preset="highFan5" data-text="preset5Fan">5-Fan High</button>
           <button type="button" class="seg-btn" data-preset="noSwapFast" data-text="presetNoSwap">No Swap Fast</button>
         </div>
+        <fieldset class="point-card" id="pointCard">
+          <legend data-text="pointTitle">Virtual points</legend>
+          <div class="point-picks" id="pointPicks">
+            <button type="button" data-values="5/3" dir="ltr">5 / 3</button>
+            <button type="button" data-values="10/4" dir="ltr">10 / 4</button>
+            <button type="button" data-values="20/5" dir="ltr">20 / 5</button>
+            <button type="button" data-values="50/0" dir="ltr">50 / 0</button>
+          </div>
+          <div class="point-fields">
+            <label><span data-text="pointBase"></span>
+              <input class="ctrl-select" id="points-basePts" type="number" inputmode="numeric" min="1" max="99999" step="1" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+            <label><span data-text="pointCap"></span>
+              <input class="ctrl-select" id="points-fanCap" type="number" inputmode="numeric" min="0" max="12" step="1" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+          </div>
+          <output id="pointPreview" aria-live="polite"></output>
+        </fieldset>
         <details id="advancedRulesBox" class="rules-details">
           <summary data-text="advancedRules">Advanced rules</summary>
           <div class="rules-grid">
-            <label class="field-check"><span data-text="ruleFanCap">Fan cap</span>
-              <select id="rFanCap" class="ctrl-select">
-                <option value="3" data-text="cap3">3 Fan (8×)</option>
-                <option value="4" data-text="cap4">4 Fan (16×)</option>
-                <option value="5" data-text="cap5">5 Fan (32×)</option>
-                <option value="0" data-text="capNone">No cap</option>
-              </select>
-            </label>
             <label class="field-check"><span data-text="ruleZimoBonus">Self-draw bonus</span>
               <select id="rZimoBonus" class="ctrl-select">
                 <option value="fan" data-text="zimoFan">+1 Fan</option>
@@ -1739,14 +1809,6 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
                 <option value="ccw" data-text="dirCcw">Counter-CW</option>
                 <option value="across" data-text="dirAcross">Across</option>
                 <option value="random" data-text="dirRandom">Random</option>
-              </select>
-            </label>
-            <label class="field-check"><span data-text="rulePoints">Virtual base pts</span>
-              <select id="rBasePts" class="ctrl-select">
-                <option value="5">5</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
               </select>
             </label>
             <label class="switch-row"><input id="rSwapThree" type="checkbox" checked><span data-text="ruleSwapThree">Swap Three (換三張)</span></label>
@@ -1911,7 +1973,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v006';
+const RELEASE = 'v007';
 </script>
 <script>
 'use strict';
@@ -2829,6 +2891,61 @@ for (const [code, patch] of Object.entries(EXTRA_LOCALES)) {
     base.updates = messages.en.updates.replace('“Check for updates and install”', '“' + patch.checkUpdate + '”');
   }
   messages[code] = base;
+}
+
+// R250: virtual table points.
+{
+  const keys = ["pointTitle","pointBase","pointCap","pointExample","pointInteger","pointTable","pointOK","pointEach","pointRon","pointDraw","pointUnlimited"];
+  const labels = {
+    "en": ["Virtual points","Base points","Fan cap","Example","Whole numbers only","Table rules","Confirm","Per player","Discard win","Self-draw","No cap"],
+    "zh-TW": ["虛擬點數","底分","封頂番數","試算","請輸入整數","本桌規則","確認","每人","放槍","自摸","不封頂"],
+    "zh-CN": ["虚拟点数","底分","封顶番数","试算","请输入整数","本桌规则","确认","每人","放铳","自摸","不封顶"],
+    "ja": ["仮想点数","基本点","翻数の上限","計算例","整数を入力してください","卓のルール","確認","各自","ロン","ツモ","上限なし"],
+    "ko": ["가상 점수","기본 점수","최대 판수","계산 예시","정수를 입력하세요","테이블 규칙","확인","1인당","론","쯔모","제한 없음"],
+    "es": ["Puntos virtuales","Puntos base","Máximo de fan","Ejemplo","Solo enteros","Reglas de la mesa","Confirmar","Por jugador","Por descarte","Robo propio","Sin límite"],
+    "pt": ["Pontos virtuais","Pontos base","Limite de fan","Exemplo","Apenas inteiros","Regras da mesa","Confirmar","Por jogador","Por descarte","Compra própria","Sem limite"],
+    "fr": ["Points virtuels","Points de base","Plafond de fan","Exemple","Entiers uniquement","Règles de la table","Confirmer","Par joueur","Sur défausse","Pioche personnelle","Sans plafond"],
+    "de": ["Virtuelle Punkte","Grundpunkte","Fan-Limit","Beispiel","Nur ganze Zahlen","Tischregeln","Bestätigen","Pro Person","Abwurf","Selbst gezogen","Ohne Limit"],
+    "it": ["Punti virtuali","Punti base","Limite di fan","Esempio","Solo numeri interi","Regole del tavolo","Conferma","Per giocatore","Su scarto","Pesca propria","Senza limite"],
+    "ru": ["Виртуальные очки","Базовые очки","Лимит фанов","Пример","Только целые числа","Правила стола","Подтвердить","На игрока","Со сброса","Самовзятие","Без лимита"],
+    "tr": ["Sanal puanlar","Taban puan","Fan sınırı","Örnek","Yalnızca tam sayılar","Masa kuralları","Onayla","Kişi başı","Atılan taş","Kendi çekişi","Sınırsız"],
+    "ar": ["نقاط افتراضية","النقاط الأساسية","حد الفان","مثال","أعداد صحيحة فقط","قواعد الطاولة","تأكيد","لكل لاعب","من رمية","سحب ذاتي","بلا حد"],
+    "hi": ["आभासी अंक","आधार अंक","फान सीमा","उदाहरण","केवल पूर्णांक","मेज़ के नियम","पुष्टि करें","प्रति खिलाड़ी","छोड़ी गई टाइल","खुद निकाली टाइल","कोई सीमा नहीं"],
+    "bn": ["ভার্চুয়াল পয়েন্ট","ভিত্তি পয়েন্ট","ফান সীমা","উদাহরণ","শুধু পূর্ণসংখ্যা","টেবিলের নিয়ম","নিশ্চিত করুন","প্রতি খেলোয়াড়","ফেলা টাইল","নিজে তোলা","সীমা নেই"],
+    "id": ["Poin virtual","Poin dasar","Batas fan","Contoh","Bilangan bulat saja","Aturan meja","Konfirmasi","Per pemain","Dari buangan","Ambil sendiri","Tanpa batas"],
+    "vi": ["Điểm ảo","Điểm cơ bản","Giới hạn phán","Ví dụ","Chỉ nhập số nguyên","Luật bàn","Xác nhận","Mỗi người","Ăn quân đánh ra","Tự bốc","Không giới hạn"],
+    "th": ["แต้มเสมือน","แต้มพื้นฐาน","จำกัดฟาน","ตัวอย่าง","จำนวนเต็มเท่านั้น","กติกาโต๊ะ","ยืนยัน","ต่อคน","ชนะจากไพ่ทิ้ง","จั่วเอง","ไม่จำกัด"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    keys.forEach((key, i) => { dict[key] = labels[lang][i]; });
+  }
+}
+
+// Public wall and room information.
+{
+  const labels = {
+    "en": ["Wall break","First stack from right","Start hand","Waiting for host"],
+    "zh-TW": ["開門牆 · 右起跳過墩數","起牌牆 · 右起第幾墩","開始發牌","等待房主開局"],
+    "zh-CN": ["开门牌墙 · 从右跳过的墩数","起牌墙 · 从右第几墩","开始发牌","等待房主开局"],
+    "ja": ["開門・右から飛ばす幢数","取り出し位置・右から","対局開始","親の開始待ち"],
+    "ko": ["개문 위치","오른쪽부터 시작 위치","시작","방장 대기 중"],
+    "es": ["Corte del muro","Pila desde la derecha","Comenzar","Esperando al anfitrión"],
+    "pt": ["Corte do muro","Pilha da direita","Começar","Aguardando o anfitrião"],
+    "fr": ["Ouverture du mur","Pile depuis la droite","Commencer","En attente de l’hôte"],
+    "de": ["Mauerdurchbruch","Stapel von rechts","Spiel starten","Warte auf Gastgeber"],
+    "it": ["Apertura del muro","Pila da destra","Inizia","In attesa dell’ospite"],
+    "ru": ["Разрыв стены","Стопка справа","Начать","Ожидание ведущего"],
+    "tr": ["Duvar açıklığı","Sağdan ilk yığın","Başla","Kurucu bekleniyor"],
+    "ar": ["فتح الجدار","الرصة من اليمين","بدء اللعب","بانتظار المضيف"],
+    "hi": ["दीवार खोलें","दाईं ओर से ढेर","शुरू करें","मेज़बान की प्रतीक्षा"],
+    "bn": ["দেয়াল খোলা","ডান দিক থেকে স্তূপ","শুরু করুন","হোস্টের অপেক্ষা"],
+    "id": ["Bukaan dinding","Tumpukan dari kanan","Mulai","Menunggu tuan rumah"],
+    "vi": ["Mở tường","Chồng từ bên phải","Bắt đầu","Chờ chủ phòng"],
+    "th": ["เปิดกำแพง","กองจากขวา","เริ่มเล่น","รอเจ้าของห้อง"]
+  };
+  for (const [lang, dict] of Object.entries(messages)) {
+    [dict.wallBreak, dict.firstStack, dict.roomStart, dict.waitHost] = labels[lang];
+  }
 }
 
 function detectLanguage(languages, fallback) {
@@ -4124,7 +4241,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     swapThree: true,         // 換三張
     swapDir: 'clockwise',    // 'clockwise' (+1) | 'ccw' (+3) | 'across' (+2) | 'random'
     multiRon: true,          // 一炮多響
-    fanCap: 4,               // 3 | 4 | 5 | 0 (不封頂)
+    fanCap: 4,               // 1–12 | 0 (不封頂)
     zimoBonus: 'fan',        // 'fan' (自摸加番) | 'base' (自摸加底) | 'none'
     gangTaxRefund: true,     // 流局未下叫退稅
     basePts: 10,             // 虛擬底分 (純休閒零賭博)
@@ -4138,16 +4255,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     noSwapFast: Object.assign({}, DEFAULT_RULES, { swapThree: false, fanCap: 4, multiRon: true })
   };
 
+  function validTablePoint(key, value) {
+    if (!Number.isSafeInteger(value)) return false;
+    if (key === 'basePts') return value >= 1 && value <= 99999;
+    if (key === 'fanCap') return value >= 0 && value <= 12;
+    return false;
+  }
+
   function normalizeRules(r) {
     const o = Object.assign({}, DEFAULT_RULES, r || {});
     o.swapThree = Boolean(o.swapThree);
     o.swapDir = ['clockwise', 'ccw', 'across', 'random'].includes(o.swapDir) ? o.swapDir : 'clockwise';
     o.multiRon = Boolean(o.multiRon);
-    o.fanCap = [0, 3, 4, 5].includes(Number(o.fanCap)) ? Number(o.fanCap) : 4;
+    if (typeof o.fanCap === 'string' && /^[0-9]+$/.test(o.fanCap)) o.fanCap = Number(o.fanCap);
+    o.fanCap = validTablePoint('fanCap', o.fanCap) ? o.fanCap : DEFAULT_RULES.fanCap;
     o.zimoBonus = ['fan', 'base', 'none'].includes(o.zimoBonus) ? o.zimoBonus : 'fan';
     o.gangTaxRefund = Boolean(o.gangTaxRefund);
-    const validBases = [5, 10, 20, 50];
-    o.basePts = validBases.includes(Number(o.basePts)) ? Number(o.basePts) : 10;
+    if (typeof o.basePts === 'string' && /^[0-9]+$/.test(o.basePts)) o.basePts = Number(o.basePts);
+    o.basePts = validTablePoint('basePts', o.basePts) ? o.basePts : DEFAULT_RULES.basePts;
     o.handsPerMatch = [1, 4, 8].includes(Number(o.handsPerMatch)) ? Number(o.handsPerMatch) : 4;
     return o;
   }
@@ -4402,6 +4527,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   // ---- Exact Sichuan Bloody Battle Fan Scorer ----
   // Returns { valid, rawFan, cappedFan, fan, mult, items, payPerLoser, decomp }
+  function fanPayment(rawFan, isZimo, rules) {
+    const cappedFan = rules.fanCap > 0 ? Math.min(rawFan, rules.fanCap) : rawFan;
+    const mult = Math.pow(2, cappedFan);
+    const baseAdd = (isZimo && rules.zimoBonus === 'base') ? rules.basePts : 0;
+    const payPerLoser = rules.basePts * mult + baseAdd;
+    return { cappedFan, mult, baseAdd, payPerLoser };
+  }
+
   function scoreHand(ctx) {
     const rules = normalizeRules(ctx.rules);
     const openMelds = ctx.openMelds || [];
@@ -4491,10 +4624,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
       const rawFan = items.reduce((s, it) => s + it.fan, 0);
       if (rawFan === 0 && items.length === 0) items.push({ key: 'pinghu', fan: 0 });
-      const cappedFan = rules.fanCap > 0 ? Math.min(rawFan, rules.fanCap) : rawFan;
-      const mult = Math.pow(2, cappedFan);
-      const baseAdd = (ctx.isZimo && rules.zimoBonus === 'base') ? rules.basePts : 0;
-      const payPerLoser = rules.basePts * mult + baseAdd;
+      const { cappedFan, mult, baseAdd, payPerLoser } = fanPayment(rawFan, ctx.isZimo, rules);
 
       if (!best || payPerLoser > best.payPerLoser || (payPerLoser === best.payPerLoser && rawFan > best.rawFan)) {
         best = {
@@ -4674,6 +4804,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     };
   }
 
+  // Relative to East, seat order is counter-clockwise. The wall runs clockwise.
+  function wallOpening(dice, size, dealerSeat) {
+    if (!Array.isArray(dice) || dice.length !== 2 ||
+        !dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) throw new RangeError('Invalid dice');
+    const total = dice.reduce((a, b) => a + b, 0);
+    const side = (total - 1) % 4;
+    const skip = Math.min(...dice);
+    const stacks = size === 108 ? [14, 13, 14, 13] : Array(4).fill(size / 8);
+    let offset = 0;
+    for (let w = 0; w !== side; w = (w + 3) % 4) offset += stacks[w];
+    let first = side;
+    let index = skip;
+    while (index >= stacks[first]) {
+      index -= stacks[first];
+      first = (first + 3) % 4;
+    }
+    return {
+      dice: dice.slice(), side: (dealerSeat + side) % 4, skip,
+      firstSeat: (dealerSeat + first) % 4, firstStack: index + 1,
+      offset: ((offset + skip) * 2) % size
+    };
+  }
+
+  function cutWall(wall, opening) {
+    if (!opening) return wall;
+    return wall.slice(opening.offset).concat(wall.slice(0, opening.offset));
+  }
+
+
+
   function createNewHand(opts) {
     const o = opts || {};
     const rules = normalizeRules(o.rules);
@@ -4681,13 +4841,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     const handNumber = o.handNumber || 1;
     const seed = o.seed != null ? o.seed : Math.floor(Math.random() * 0xffffffff);
     const rng = createRng(seed);
-    const wall = o.wall ? o.wall.slice() : shuffleArray(T.buildSichuanDeckUids(), rng);
+    const uncut = o.wall ? o.wall.slice() : shuffleArray(T.buildSichuanDeckUids(), rng);
+    const opening = o.dice ? wallOpening(o.dice, uncut.length, dealerSeat) : null;
+    const wall = cutWall(uncut, opening);
     const players = [0, 1, 2, 3].map(makeInitialPlayer);
     const swapOffset = rules.swapThree ? resolveSwapOffset(rules.swapDir, rng) : 0;
 
     const state = {
       rules,
       seed,
+      opening,
+      initialDealerSeat: o.initialDealerSeat ?? 0,
       dealerSeat,
       handNumber,
       scores: o.scores ? o.scores.slice() : [0, 0, 0, 0],
@@ -4724,11 +4888,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     };
 
     // Deal 13 tiles each, plus 14th to dealer (wall remaining = 55)
-    for (let i = 0; i < 13; i++) {
+    // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
+    for (let taken = 0; taken < 13;) {
+      const packet = opening ? Math.min(4, 13 - taken) : 1;
       for (let off = 0; off < 4; off++) {
-        const s = (dealerSeat + off) % 4;
-        players[s].hand.push(state.wall[state.wallStart++]);
+        const seat = (dealerSeat + off) % 4;
+        for (let j = 0; j < packet; j++) players[seat].hand.push(state.wall[state.wallStart++]);
       }
+      taken += packet;
     }
     const dealerExtra = state.wall[state.wallStart++];
     players[dealerSeat].hand.push(dealerExtra);
@@ -5366,6 +5533,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     const payload = {
       rules: state.rules,
       seed: state.seed,
+      opening: state.opening || null,
+      initialDealerSeat: state.initialDealerSeat ?? 0,
       dealerSeat: state.dealerSeat,
       handNumber: state.handNumber,
       scores: state.scores,
@@ -5606,6 +5775,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     DEFAULT_RULES,
     RULE_PRESETS,
     PUZZLES,
+    wallOpening,
+    validTablePoint,
     normalizeRules,
     detectPreset,
     encodeRules,
@@ -5626,6 +5797,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     canWinCounts,
     getWaitsForCounts,
     countRoots,
+    fanPayment,
     scoreHand,
     computeMaxWaitScore,
     activeSeats,
@@ -6393,7 +6565,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         showIndex: prefs.showIndex,
         pace: prefs.pace,
         aiLevel: prefs.aiLevel,
-        rules: state ? state.rules : prefs.rules,
+        rules: prefs.rules,
         scoresSolo: prefs.scoresSolo,
         scoresMulti: prefs.scoresMulti
       };
@@ -6719,6 +6891,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function isLocalControlSeat(seat) {
+    if (waitingForStart && activeTransport) return false;
     if (playMode === 'p2p') return p2pRole !== 'spectator' && seat === p2pSeat && seatTypes[seat] === 'human';
     return isHumanSeat(seat);
   }
@@ -6808,7 +6981,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function startNewHand(opts) {
     cleanup({ keepTransport: true, keepToast: true });
-    const o = opts || {};
+    const o = { ...opts };
+    const continuing = o.keepScores && state;
+    const initialDealerSeat = continuing ? (state.initialDealerSeat ?? 0) :
+      (playMode === 'solo' ? 0 : drawIndex(4));
+    if (!continuing) o.dealerSeat = initialDealerSeat;
     selectedTileUid = null;
     swapDraft = [];
     hintedTileUid = null;
@@ -6833,6 +7010,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
     const baseScores = o.keepScores && state ? state.scores.slice() : [0, 0, 0, 0];
     state = C.createNewHand({
+      initialDealerSeat,
+      dice: rollDice(),
       rules,
       dealerSeat: o.dealerSeat != null ? o.dealerSeat : 0,
       handNumber: o.handNumber != null ? o.handNumber : 1,
@@ -7692,6 +7871,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function scheduleAiIfNeeded() {
+    if (waitingForStart && activeTransport) return;
     clearAiTimer();
     if (!state || state.phase === 'ended') return;
     if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) return;
@@ -7791,6 +7971,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function renderAll() {
+    if (state) renderOpening();
     renderTable();
     renderSidePanels();
   }
@@ -7925,10 +8106,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function syncModeDialogFromState() {
     const r = state ? state.rules : prefs.rules;
-    $('rFanCap').value = String(r.fanCap);
     $('rZimoBonus').value = r.zimoBonus;
+    updatePointPreview();
     $('rSwapDir').value = r.swapDir;
-    $('rBasePts').value = String(r.basePts);
+    fillPoints(r);
     $('rSwapThree').checked = r.swapThree;
     $('rMultiRon').checked = r.multiRon;
     $('rGangTaxRefund').checked = r.gangTaxRefund;
@@ -7959,10 +8140,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       swapThree: $('rSwapThree').checked,
       swapDir: $('rSwapDir').value,
       multiRon: $('rMultiRon').checked,
-      fanCap: Number($('rFanCap').value),
+      fanCap: pointDraft().fanCap,
       zimoBonus: $('rZimoBonus').value,
       gangTaxRefund: $('rGangTaxRefund').checked,
-      basePts: Number($('rBasePts').value)
+      basePts: pointDraft().basePts
     });
   }
 
@@ -7973,6 +8154,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       const targetSeat = info.role === 'spectator' ? -1 : info.seat;
       activeTransport.sendTo(peerId, {
         type: 'sync_state',
+        waitingForStart,
         syncSeq: seqNum,
         state: makeSanitizedSnapshotForSeat(state, targetSeat),
         assignedSeat: info.seat,
@@ -7983,6 +8165,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function startP2P(opts) {
+    if (opts.isHost && !$('modeDialog').open) syncModeDialogFromState();
+    if (opts.isHost && !updatePointPreview(true)) return;
+    announcedPoints = '';
     if (!P2P) { showToast(t('onlineOnly')); return; }
     cleanup({ keepToast: true });
     playMode = 'p2p';
@@ -8004,16 +8189,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         $('p2pLeaveRow').hidden = false;
         box.textContent = t('roomStatus', { code: p2pRoomCode, role: p2pRole, count: p2pConnectedPeers }) + ' · ' + status + (info ? ' (' + info + ')' : '');
       },
-      onPeerJoin: (peerId, role) => {
+      onPeerJoin: (peerId, role, hello = {}) => {
         if (transport.isHost && state) {
           if (p2pPeers.has(peerId)) return;
           let assignedSeat = -1;
           let assignedRole = role === 'spectator' ? 'spectator' : 'player';
           if (assignedRole === 'player') {
             const occupied = new Set([...p2pPeers.values()].filter(p => p.role === 'player' && p.seat >= 1).map(p => p.seat));
-            for (let s = 1; s < 4; s++) {
-              if (!occupied.has(s)) { assignedSeat = s; break; }
-            }
+            assignedSeat = availableSeat(occupied, hello.reconnectToken);
             if (assignedSeat < 1) assignedRole = 'spectator';
             else {
               seatTypes[assignedSeat] = 'human';
@@ -8055,9 +8238,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       },
       onMessage: (msg, fromPeer) => handleP2PMessage(msg, fromPeer)
     });
+    prepareSeats(Boolean(opts.isHost));
     activeTransport = transport;
     transport.start();
-    if (opts.isHost) startNewHand({ rules: prefs.rules, useCrypto: true });
+    lockTablePoints(true);
+    if (opts.isHost) startNewHand({ rules: readRulesFromDialog(), useCrypto: true });
     const closeBtn = $('resultDismissBtn');
     if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
 
@@ -8074,14 +8259,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function handleP2PMessage(msg, fromPeer) {
+    if (waitingForStart && activeTransport?.isHost) return;
     if (!msg || !msg.type) return;
     if (msg.type === 'sync_state' && msg.state) {
+      if (activeTransport?.isHost) return;
       if (activeTransport && activeTransport.isHost) return;
       if (typeof msg.syncSeq === 'number') {
         if (!Number.isInteger(msg.syncSeq) || msg.syncSeq <= lastRemoteSyncSeq) return;
         lastRemoteSyncSeq = msg.syncSeq;
       }
+      const wasWaiting = waitingForStart;
+      waitingForStart = Boolean(msg.waitingForStart);
       state = msg.state;
+      if (wasWaiting && !waitingForStart) $('modeDialog').close();
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
         p2pRole = 'spectator';
@@ -8093,6 +8283,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       viewingSeat = p2pSeat;
       syncVisualCuesFromState();
       renderModeBadge();
+      showRoomPoints(state.rules);
       renderAll();
       return;
     }
@@ -8153,7 +8344,186 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     }
   }
 
+  // Draft points are isolated from the hand until a new game or room starts.
+  const pointFields = ["basePts","fanCap"];
+  let announcedPoints = '';
+  function pointDraft() {
+    const values = {};
+    for (const key of pointFields) values[key] = $('points-' + key).valueAsNumber;
+    return values;
+  }
+
+  function pointExample(values) {
+    const rules = { ...values, zimoBonus: values.zimoBonus ?? $('rZimoBonus').value };
+    const ron = C.fanPayment(3, false, rules);
+    const draw = C.fanPayment(3 + Number(rules.zimoBonus === 'fan'), true, rules);
+    return t('pointRon') + ' · ' + values.basePts + ' × 2^' + ron.cappedFan + ' = ' + ron.payPerLoser +
+      '\n' + t('pointDraw') + ' · ' + t('pointEach') + ' ' + draw.payPerLoser +
+      '\n' + t('pointCap') + ' · 0 = ' + t('pointUnlimited');
+  }
+
+  function updatePointPreview(report = false) {
+    const values = pointDraft();
+    const first = pointFields.find(key => !C.validTablePoint(key, values[key]));
+    for (const key of pointFields) {
+      const input = $('points-' + key);
+      input.setAttribute('aria-invalid', String(!C.validTablePoint(key, values[key])));
+    }
+    $('pointPicks').querySelectorAll('button').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.values === pointFields.map(k => values[k]).join('/')));
+    });
+    if (first) {
+      const input = $('points-' + first);
+      $('pointPreview').textContent = input.labels[0].querySelector('span').textContent + ' · ' +
+        t('pointInteger') + ' (' + input.min + '–' + input.max + (input.step > 1 ? ', ×' + input.step : '') + ')';
+      if (report) {
+        input.scrollIntoView({block: 'center'});
+        input.focus({preventScroll: true});
+        input.reportValidity();
+      }
+      return false;
+    }
+    $('pointPreview').textContent = t('pointExample') + ' · ' + pointExample(values);
+    return true;
+  }
+
+  function fillPoints(rules) {
+    for (const key of pointFields) $('points-' + key).value = rules[key];
+    updatePointPreview();
+  }
+
+  let waitingForStart = false;
+  let guestSeats = [];
+  const returningSeats = new Map();
+
+  function drawIndex(n) {
+    const value = new Uint32Array(1);
+    do { crypto.getRandomValues(value); } while (value[0] >= Math.floor(4294967296 / n) * n);
+    return value[0] % n;
+  }
+
+  function rollDice() {
+    return Array.from({ length: 2 }, () => drawIndex(6) + 1);
+  }
+
+  function prepareSeats(host) {
+    returningSeats.clear();
+    guestSeats = [1, 2, 3];
+    for (let i = guestSeats.length - 1; i > 0; i--) {
+      const j = drawIndex(i + 1);
+      [guestSeats[i], guestSeats[j]] = [guestSeats[j], guestSeats[i]];
+    }
+    waitingForStart = host;
+    $('roomBegin').hidden = !host;
+  }
+
+  function availableSeat(occupied, token) {
+    const previous = token && returningSeats.get(token);
+    const seat = previous && !occupied.has(previous) ? previous : guestSeats.find(n => !occupied.has(n));
+    if (seat && token && returningSeats.size < 64) returningSeats.set(token, seat);
+    return seat ?? -1;
+  }
+
+  function openSeatName(seat) {
+    return seatCompassName(seat);
+  }
+
+  function openingText(compact = false) {
+    const o = state?.opening;
+    if (!o || !Array.isArray(o.dice)) return '';
+    const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
+    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) return roll + ' · ' + first;
+    const total = o.dice.reduce((sum, n) => sum + n, 0);
+    return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
+      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
+      '\n' + t('firstStack') + ' · ' + first;
+  }
+
+  function renderOpening() {
+    const el = $('openingInfo');
+    const text = openingText(true);
+    el.hidden = !text;
+    el.textContent = text;
+    el.title = openingText();
+    el.setAttribute('aria-label', el.title || t('wallBreak'));
+    $('roomBegin').hidden = !(waitingForStart && activeTransport?.isHost);
+    $('roomWait').hidden = !(waitingForStart && activeTransport && !activeTransport.isHost);
+  }
+
+  function bindOpening() {
+    $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
+    $('roomBegin').addEventListener('click', () => {
+      if (!activeTransport?.isHost || !waitingForStart) return;
+      waitingForStart = false;
+      $('modeDialog').close();
+      syncAllP2PPeers();
+      renderAll();
+      scheduleAiIfNeeded();
+    });
+    for (const id of ['disconnectBtn', 'leaveToAiBtn']) {
+      $(id)?.addEventListener('click', () => prepareSeats(false));
+    }
+  }
+
+
+
+  function bindTablePoints() {
+    bindOpening();
+    $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
+    const changed = () => {
+      updatePointPreview();
+      document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => btn.classList.remove('active'));
+    };
+    $('pointCard').addEventListener('input', changed);
+    $('pointPicks').querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fields = btn.dataset.values.split('/');
+        pointFields.forEach((key, i) => { $('points-' + key).value = fields[i]; });
+        changed();
+      });
+    });
+    $('pointAccept').addEventListener('click', () => $('pointNotice').close());
+    for (const id of ['disconnectBtn', 'leaveToAiBtn']) {
+      $(id)?.addEventListener('click', () => {
+        announcedPoints = '';
+        lockTablePoints(false);
+      });
+    }
+  }
+
+  function lockTablePoints(locked) {
+    $('pointCard').disabled = locked;
+    $('createRoomBtn').disabled = locked;
+    $('applyModeBtn').disabled = locked;
+    document.querySelectorAll('#presetSegRow button').forEach(b => { b.disabled = locked; });
+  }
+
+  function pointGuide(rules) {
+    return $('ruleTag').textContent;
+  }
+
+  function showPointDetails(rules) {
+    $('pointTerms').textContent = (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
+      const label = $('points-' + key).labels[0].querySelector('span').textContent;
+      return label + ' ' + rules[key];
+    }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);
+    if (!$('pointNotice').open) $('pointNotice').showModal();
+  }
+
+  function showRoomPoints(rules) {
+    const signature = C.encodeRules(rules);
+    if (signature === announcedPoints) return;
+    announcedPoints = signature;
+    fillPoints(rules);
+    lockTablePoints(true);
+    showPointDetails(rules);
+  }
+
+
   function wireEvents() {
+    bindTablePoints();
+    $('rZimoBonus').addEventListener('change', () => updatePointPreview());
     $('language').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); applyLanguage(); });
     $('levelSelect').addEventListener('change', e => {
       const lv = Number(e.target.value);
@@ -8283,10 +8653,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       btn.addEventListener('click', () => {
         const p = C.RULE_PRESETS[btn.dataset.preset];
         if (!p) return;
-        $('rFanCap').value = String(p.fanCap);
         $('rZimoBonus').value = p.zimoBonus;
+        updatePointPreview();
         $('rSwapDir').value = p.swapDir;
-        $('rBasePts').value = String(p.basePts);
+        fillPoints(p);
         $('rSwapThree').checked = p.swapThree;
         $('rMultiRon').checked = p.multiRon;
         $('rGangTaxRefund').checked = p.gangTaxRefund;
@@ -8295,6 +8665,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     });
 
     $('applyModeBtn').addEventListener('click', () => {
+      if (!document.querySelector('#modeSegRow [data-mode="puzzle"].active') && !updatePointPreview(true)) return;
       const modeBtnActive = document.querySelector('#modeSegRow .seg-btn.active');
       playMode = modeBtnActive ? modeBtnActive.dataset.mode : 'solo';
       assistPolicy = $('assistPolicySelect').value;
@@ -8467,6 +8838,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       swapDraftLen: swapDraft.length,
       winCount: state?.winCount || 0,
       room: p2pRoomCode,
+      dealerSeat: state?.dealerSeat,
       p2pSeat,
       p2pRole,
       seatTypes: seatTypes.slice(),
