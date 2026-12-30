@@ -94,7 +94,18 @@ async function getJSON(u) {
 
 // Check the actual random start before loading a player-dealer record for discard and layout tests.
 async function checkOpening(client) {
+  if (process.env.MJ_SHOTS) {
+    const { writeFile } = await import('node:fs/promises');
+    const shot = await client.send('Page.captureScreenshot', {format:'png'});
+    const width = await client.eval('innerWidth');
+    await writeFile(join(process.env.MJ_SHOTS,'sichuan-'+width+'.png'), Buffer.from(shot.data,'base64'));
+  }
   for (let i = 0; i < 80; i++) {
+    await client.eval(`(() => {
+      const btn = document.getElementById('throwButton');
+      if (btn?.getClientRects().length) btn.click();
+      if (!document.getElementById('fatalOverlay').hidden) throw Error(document.getElementById('fatalMsg')?.textContent || 'Startup error');
+    })()`);
     if (await client.eval(`Boolean(window.ScmjApp?.getState().phase && document.querySelector('#playerHand .tile-btn'))`)) break;
     await wait(100);
   }
@@ -110,6 +121,60 @@ async function checkOpening(client) {
 
 async function loadDealerRecord(client) {
   await checkOpening(client);
+  // Deliberately use a nonzero first dealer and a wall break away from East.
+  const prevLang = await client.eval("document.getElementById('language').value");
+  const setLang = lang => client.eval(`(() => { const sel=document.getElementById('language'); sel.value='${lang}'; sel.dispatchEvent(new Event('change')); })()`);
+  await setLang('zh-TW');
+  for (let i = 0; i < 3; i++) {
+    const options = { handNumber: 7, rules: { zimoBonus: ['fan','base','none'][i], fanCap: [4,3,0][i] } };
+    const g = await client.eval(`(() => {
+      const core = window.ScmjCore;
+      const hand = core.createNewHand({seed:251, dealerSeat:0, initialDealerSeat:2, dice:[2,4], ...${JSON.stringify(options)}});
+      const el = id => document.getElementById(id);
+      el('ioTextarea').value = core.exportRecordText(hand);
+      el('ioImportBtn').click();
+      const guide = el('windGuide');
+      const hub = document.querySelector('.compass-hub').getBoundingClientRect();
+      const swap = el('swapBar').getBoundingClientRect();
+      if (swap.height && hub.bottom > swap.top) throw Error('Compass overlaps swap controls');
+      guide.click();
+      const terms = el('pointTerms').textContent;
+      el('pointAccept').click();
+      return { width:innerWidth, visible:!!guide.offsetWidth, overflow:guide.scrollWidth-guide.clientWidth,
+        round:el('guideRound').textContent, side:guide.querySelector('.guide-break').textContent,
+        dice:el('openingInfo').textContent, terms,
+        bonus:Array.from(guide.querySelectorAll('.wind-bonus'), b=>b.textContent) };
+    })()`);
+    assert.ok(g.visible && g.overflow <= 0, JSON.stringify(g));
+    assert.equal(g.side,'→右家開門');
+    assert.equal(g.round, '第7手');
+    assert.deepEqual(g.bonus, ['每根+1番', ['自摸+1番','自摸+1底','自摸+0'][i]]);
+    assert.ok(g.terms.includes(['4番封頂','3番封頂','不封頂'][i]));
+    assert.doesNotMatch(g.terms.split('\n')[1], /門風|圈風/);
+    if (process.env.MJ_SHOTS) {
+      const { writeFile } = await import('node:fs/promises');
+      const { data } = await client.send('Page.captureScreenshot', { format: 'png' });
+      await writeFile(join(process.env.MJ_SHOTS, 'sichuan-guide-' + g.width + '-' + i + '.png'), Buffer.from(data,'base64'));
+    }
+  }
+  await setLang(prevLang);
+  // The declared tile remains public even when a remote seat receives no physical IDs.
+  const declared = await client.eval(`(() => {
+    const core = window.ScmjCore;
+    const el = id => document.getElementById(id);
+    const hand = core.createNewHand({seed:251, dealerSeat:0, initialDealerSeat:0});
+    hand.players[1].melds.push({kind:'ankan',tile:8,uids:[32,33,34,35],fromSeat:1});
+    hand.log.push({type:'ankan',seat:1,tileType:8});
+    const check = st => {
+      el('ioTextarea').value = core.exportRecordText(st);
+      el('ioImportBtn').click();
+      return [...el('seat1Melds').querySelectorAll('svg')].map(node => node.getAttribute('aria-label'));
+    };
+    const remote = core.sanitizeStateForPlayer(hand,0);
+    return [check(hand),check(remote),remote.players[1].melds[0].uids.length];
+  })()`);
+  const exposedKong = [null,'九萬','九萬',null];
+  assert.deepEqual(declared,[exposedKong,exposedKong,0]);
   const dealer = await client.eval(`(() => {
     const core = window.ScmjCore;
     const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 0 });
@@ -118,6 +183,7 @@ async function loadDealerRecord(client) {
     return window.ScmjApp.getState().dealerSeat;
   })()`);
   assert.equal(dealer, 0, 'Imported dealer must not be redrawn');
+  assert.equal(await client.eval("document.getElementById('guideArrow').textContent"), '');
 }
 
 async function openTab(targetUrl) {
@@ -169,7 +235,7 @@ try {
     trackerCells: document.querySelectorAll('#tileMatrix .tm-cell').length,
     phase: window.ScmjApp.getState().phase,
     swapBarVisible: !document.getElementById('swapBar').hidden,
-    moreAppsHref: document.getElementById('moreAppsLink')?.href,
+    moreAppsHref: document.getElementById('moreApps')?.href,
     feedbackHref: document.getElementById('feedbackLink')?.href
   })`);
   assert.equal(dInfo.lang, 'zh-TW');
@@ -425,6 +491,73 @@ try {
   await wait(450);
   await spec.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'spectator' })`);
   await wait(500);
+  const extra = await openTab(url + '?lang=en');
+  watchErrors(extra.client, 'fourth-seat');
+  await wait(500);
+  await extra.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'player' })`);
+  await wait(550);
+  const tables = [host,guest,guest2,extra,spec].map(tab=>tab.client);
+  const observe = () => Promise.all(tables.map(c => c.eval('window.ScmjApp.getState()')));
+  const lobby = await observe();
+  assert.ok(lobby.every(s=>s.phase==='opening' && !s.ownValidTileCount && !s.opening), JSON.stringify(lobby));
+  // A spectator leaving before the first throw must not deal from a masked wall.
+  const leaver = await openTab(url + '?lang=en');
+  watchErrors(leaver.client, 'leave-before-roll');
+  await wait(500);
+  await leaver.client.eval(`window.ScmjApp.startLocalP2P({ isHost: false, roomCode: 'SC77', role: 'spectator' })`);
+  const readLeaver = () => leaver.client.eval('window.ScmjApp.getState()');
+  for (let i = 0; i < 30 && (await readLeaver()).wallArrayLen; i++) await wait(100);
+  assert.equal((await readLeaver()).wallArrayLen, 0);
+  await leaver.client.eval("document.getElementById('disconnectBtn').click()");
+  await wait(100);
+  assert.equal((await readLeaver()).wallArrayLen, 108);
+  leaver.client.close();
+  await tables[0].eval("document.getElementById('roomBegin').click()");
+  for (let turn=0; turn<1; turn++) {
+    await wait(350);
+    const before = await observe();
+    const actor = before.findIndex(s=>s.p2pRole !== 'spectator' && s.p2pSeat === before[0].roller);
+    assert.ok(actor >= 0);
+    for (const [i,c] of tables.entries()) {
+      const canRoll = await c.eval(`(() => {
+        const el=document.getElementById('throwButton'), r=el.getBoundingClientRect();
+        return !el.hidden && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+      })()`);
+      assert.equal(canRoll, i===actor, 'Only the designated player can throw, seat '+i+' turn '+turn);
+    }
+    await tables[actor].eval("document.getElementById('throwButton').click()");
+    await wait(420);
+    const roll = await observe();
+    for (const st of roll) {
+      assert.deepEqual(st.opening,roll[0].opening);
+      assert.equal(st.ownValidTileCount,0);
+    }
+
+  }
+  for (let i=0; i<60 && (await observe()).some(s=>s.phase==='opening'); ++i) await wait(100);
+  const all = await observe();
+  for (const [i, c] of tables.entries()) {
+    const g = await c.eval(`(() => {
+      const el = document.getElementById('windGuide');
+      return { side: document.getElementById('guideArrow').textContent, visible: !!el.offsetWidth,
+        bonuses: Array.from(el.querySelectorAll('.wind-bonus b'), b=>b.textContent) };
+    })()`);
+    assert.ok(g.visible);
+    if (i < 4) {
+      const seat = i === 0 ? 0 : all[i].p2pSeat;
+      assert.equal(g.side, '↓→↑←'[(all[0].opening.side - seat + 4) % 4]);
+      assert.equal(g.bonuses.length, 0);
+    } else assert.equal(g.bonuses.length, 0);
+  }
+  for (const st of all) {
+    assert.notEqual(st.phase,'opening');
+    assert.deepEqual(st.opening,all[0].opening);
+    assert.equal(st.opening.dice.length,2);
+  }
+  assert.equal(all[3].ownValidTileCount,13+Number(all[3].dealerSeat===all[3].p2pSeat));
+  assert.equal(all[3].otherConcealedNonMaskedCount,0);
+  assert.equal(all[3].wallArrayLen,0);
+  extra.client.close();
   const hSt = await host.client.eval(`window.ScmjApp.getState()`);
   const gSt = await guest.client.eval(`window.ScmjApp.getState()`);
   const g2St = await guest2.client.eval(`window.ScmjApp.getState()`);
@@ -435,8 +568,8 @@ try {
     const who = await tab.client.eval("document.getElementById('seat0Name')?.textContent");
     assert.equal(who, ['South', 'West', 'North', 'East'][player.p2pSeat] + ' (You)');
   }
-  const drawnSeats = [0, gSt.p2pSeat, g2St.p2pSeat];
-  assert.equal(new Set(drawnSeats).size, 3, 'Three distinct human seats');
+  const drawnSeats = [0, gSt.p2pSeat, g2St.p2pSeat, all[3].p2pSeat];
+  assert.equal(new Set(drawnSeats).size, 4, 'Four distinct human seats');
   assert.ok(drawnSeats.every(n => Number.isInteger(n) && n >= 0 && n < 4));
   assert.deepEqual(hSt.seatTypes, [0, 1, 2, 3].map(n => drawnSeats.includes(n) ? 'human' : 'ai'));
   assert.equal(gSt.ownValidTileCount, 13 + Number(gSt.p2pSeat === hSt.dealerSeat), 'Dealer receives the extra tile');
@@ -473,7 +606,7 @@ try {
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand svg.mj-svg').length`), 14);
 
   assert.equal(errors.length, 0, 'Browser errors detected:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mobHand.overflow}px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-4tab-privacy=OK, offline-file=OK, errors=0`);
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mobHand.overflow}px (2-row 14 tiles, 4 tabs), swap3+dingque=OK, voidBadges=4/4, qr=${qrCheck.w}x${qrCheck.h}, undo/redo/io=OK, liveness=OK, chaos-ls=OK, de/ar=OK, p2p-5tab-privacy=OK, offline-file=OK, errors=0`);
   desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); guest2.client.close(); spec.client.close(); off.client.close();
 } catch (err) {
   console.error(err);

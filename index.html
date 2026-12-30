@@ -36,7 +36,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
         <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
-        <span id="version" class="version-tag" dir="ltr">v006 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v009 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -55,6 +55,31 @@
       <!-- Left Column: Mahjong Felt Table -->
       <section class="pane-table" aria-label="Mahjong table">
         <div class="table-felt">
+          <div id="throwStage" class="throw-stage" hidden>
+            <div class="throw-table">
+              <span class="throw-seat" id="throwSeat2"></span>
+              <span class="throw-seat" id="throwSeat3"></span>
+              <span class="throw-seat" id="throwSeat1"></span>
+              <span class="throw-seat" id="throwSeat0"></span>
+              <div aria-hidden="true" class="throw-racks">
+                <div id="throwRack0"></div><div id="throwRack1"></div>
+                <div id="throwRack2"></div><div id="throwRack3"></div>
+              </div>
+              <div class="throw-center">
+                <strong id="throwTotal" dir="ltr"></strong>
+                <div id="throwDice" aria-hidden="true" dir="ltr"></div>
+                <div id="throwStatus"></div>
+                <div id="throwSummary" role="status"></div>
+                <button type="button" id="throwButton" hidden></button>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
+            <strong id="guideRound"></strong>
+            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
+            <span class="guide-condition" id="guideCap"></span>
+            <span id="guideBonuses" class="guide-bonuses"></span>
+          </button>
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
@@ -83,7 +108,7 @@
 
           <!-- Middle Row: Left Seat (Seat 1), Center Arena, Right Seat (Seat 3) -->
           <div class="table-mid">
-            <div id="seat1" class="seat seat-side seat-left" data-seat="1">
+            <div id="seat1" class="seat seat-side seat-right" data-seat="1">
               <div class="seat-chip">
                 <span class="seat-name" id="seat1Name">West</span>
                 <span class="seat-role" id="seat1Role">AI</span>
@@ -115,7 +140,7 @@
               <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
-            <div id="seat3" class="seat seat-side seat-right" data-seat="3">
+            <div id="seat3" class="seat seat-side seat-left" data-seat="3">
               <div class="seat-chip">
                 <span class="seat-name" id="seat3Name">East</span>
                 <span class="seat-role" id="seat3Role">AI</span>
@@ -552,7 +577,7 @@
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
         <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v006&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
-        <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
   </dialog>

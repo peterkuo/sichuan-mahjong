@@ -25,3 +25,10 @@
 ## 📥 第四層：近期收件區（待壓縮 Inbox）
 
 （尚無待處理項目。）
+
+- 2026-12-30｜兩骰合計決定開門牆，較小點數決定跳過幾墩。108 張萬筒索，無風牌、花牌或對應加番。保留換三張、定缺與血戰流程。參考[血戰到底規則](https://www.sanbaiman.com/old_blogs/tools/rules/MIL-SBR.pdf#page=12)與[MIL 介紹](https://mahjong-mil.org/wp-content/uploads/2024/08/Brief_Introduction_to_Bloody_Mahjong-1.pdf)。
+- 2026-12-30｜開局使用 deferDeal 保留未切牌牆。訪客和觀戰者沒有完整牌牆，開門前離房須取消本機計時並重開單人局。回歸測試見 tools/points.test.mjs 和 tools/test-e2e-edge.mjs。
+
+- 2026-12-30｜開門箭頭用 opening.side 相對於 viewingSeat 計算，跨牆後的 firstSeat 僅供起牌提示。按手數顯示，每根一番、龍七對內含第一根，自摸依桌規加番、加底或不加，顯示封頂。局況測例在 tools/test-e2e-edge.mjs。
+
+- 2026-12-30｜連線快照中的暗槓 uids 為空陣列，仍須以公開的 tile 畫出中間兩張。 回歸測試見 tools/test-e2e-edge.mjs。

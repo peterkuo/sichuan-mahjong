@@ -463,6 +463,8 @@
   }
 
   function startNewHand(opts) {
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) { showToast(t('waitHost')); return; }
+    stopThrow();
     cleanup({ keepTransport: true, keepToast: true });
     const o = { ...opts };
     const continuing = o.keepScores && state;
@@ -493,7 +495,7 @@
     const baseScores = o.keepScores && state ? state.scores.slice() : [0, 0, 0, 0];
     state = C.createNewHand({
       initialDealerSeat,
-      dice: rollDice(),
+      deferDeal: true,
       rules,
       dealerSeat: o.dealerSeat != null ? o.dealerSeat : 0,
       handNumber: o.handNumber != null ? o.handNumber : 1,
@@ -504,17 +506,9 @@
     });
 
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
-    if (playMode === 'local') {
-      const nextH = findNextLocalHumanActor();
-      if (nextH !== null) {
-        viewingSeat = nextH;
-        showPassCurtain(viewingSeat);
-      } else {
-        hidePassCurtain();
-      }
-    } else {
-      hidePassCurtain();
-    }
+    $('passCurtain').hidden = true;
+    if (playMode === 'local') viewingSeat = isHumanSeat(state.dealerSeat) ? state.dealerSeat : Math.max(0, seatTypes.indexOf('human'));
+    setMobileTab('table');
 
     savePrefs();
     renderModeBadge();
@@ -675,7 +669,7 @@
     const capTxt = rules.fanCap > 0 ? t('capTag', { n: rules.fanCap }) : t('capNone');
     const swapTxt = rules.swapThree ? t('swapTag') : t('noSwapTag');
     $('ruleTag').textContent = `108 · ${capTxt} · ${swapTxt} · ${rules.basePts}`;
-    $('wallMeta').textContent = `#${state.handNumber} · ${remWall}`;
+    $('wallMeta').textContent = t('guideWall', { n: remWall });
 
     const cb = $('cryptoBadge');
     if (cb) {
@@ -1088,7 +1082,9 @@
     $('trackerSummary').textContent = `${totalRem} / 108`;
 
     const waitsEl = $('waitsSummary');
-    if (waitsEl) {
+    if (waitsEl && state.phase === 'opening') {
+      waitsEl.textContent = waitingForStart ? t('waitHost') : t('rollDice') + ' · ' + seatDisplayName(rollerSeat());
+    } else if (waitsEl) {
       const pl = state.players[viewingSeat];
       if (pl.hasWon) {
         waitsEl.textContent = t('alreadyWonWait');
@@ -1353,7 +1349,7 @@
   }
 
   function scheduleAiIfNeeded() {
-    if (waitingForStart && activeTransport) return;
+    if (state?.phase === 'opening' || (waitingForStart && activeTransport)) return;
     clearAiTimer();
     if (!state || state.phase === 'ended') return;
     if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) return;
@@ -1453,7 +1449,7 @@
   }
 
   function renderAll() {
-    if (state) renderOpening();
+    if (state) { renderOpening(); renderThrow(); }
     renderTable();
     renderSidePanels();
   }
@@ -1522,7 +1518,17 @@
   function handleRedo() {
     if (!state || !state.redoStack.length) { showToast(t('redoEmpty')); return; }
     const next = C.redoState(state);
-    if (next) { controllerEpoch++; clearAiTimer(); state = next; state.controllerEpoch = controllerEpoch; selectedTileUid = null; swapDraft = []; renderAll(); }
+    if (next) {
+      controllerEpoch++;
+      clearAiTimer();
+      state = next;
+      state.controllerEpoch = controllerEpoch;
+      selectedTileUid = null;
+      swapDraft = [];
+      renderAll();
+      // Resume only at the live end of solo history. Earlier positions stay paused.
+      if (playMode === 'solo' && !state.redoStack.length && !state.puzzleId) scheduleAiIfNeeded();
+    }
   }
 
   function toggleEval() {
@@ -1652,6 +1658,7 @@
     announcedPoints = '';
     if (!P2P) { showToast(t('onlineOnly')); return; }
     cleanup({ keepToast: true });
+    stopThrow();
     playMode = 'p2p';
     p2pRole = opts.role || 'player';
     p2pRoomCode = P2P.normalizeRoomCode(opts.roomCode) || P2P.genRoomCode();
@@ -1733,7 +1740,9 @@
   }
 
   function makeSanitizedSnapshotForSeat(st, targetSeat) {
-    return C.sanitizeStateForPlayer(st, targetSeat);
+    const snapshot = C.sanitizeStateForPlayer(st, targetSeat);
+    if (st.phase === 'opening' && thrownDice()) snapshot.throwElapsed = performance.now() - throwStart;
+    return snapshot;
   }
 
   function makeSanitizedSnapshotForSpectator(st) {
@@ -1743,6 +1752,14 @@
   function handleP2PMessage(msg, fromPeer) {
     if (waitingForStart && activeTransport?.isHost) return;
     if (!msg || !msg.type) return;
+    if (msg.type === 'roll_dice') {
+      const peer = p2pPeers.get(fromPeer);
+      if (activeTransport?.isHost && state?.phase === 'opening' &&
+          peer?.role === 'player' && peer.seat === rollerSeat() && isHumanSeat(peer.seat) &&
+          msg.throwId === state.throwId) beginThrow();
+      return;
+    }
+    if (state?.phase === 'opening' && msg.type !== 'sync_state') return;
     if (msg.type === 'sync_state' && msg.state) {
       if (activeTransport?.isHost) return;
       if (activeTransport && activeTransport.isHost) return;
@@ -1753,7 +1770,7 @@
       const wasWaiting = waitingForStart;
       waitingForStart = Boolean(msg.waitingForStart);
       state = msg.state;
-      if (wasWaiting && !waitingForStart) $('modeDialog').close();
+      if (wasWaiting && !waitingForStart) { $('pointNotice').close(); $('modeDialog').close(); }
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
         p2pRole = 'spectator';
@@ -1766,6 +1783,7 @@
       syncVisualCuesFromState();
       renderModeBadge();
       showRoomPoints(state.rules);
+      if (state.phase === 'opening' && !waitingForStart) setMobileTab('table');
       renderAll();
       return;
     }
@@ -1884,6 +1902,156 @@
     return value[0] % n;
   }
 
+  // The host alone cuts the wall. The public animation contains no concealed tiles.
+  let autoRollTimer = null, throwTimer = null, throwKey = '', throwSkipped = false;
+  let throwStart = 0;
+  const isTableHost = () => playMode !== 'p2p' || activeTransport?.isHost;
+  const rollerSeat = () => state.dealerSeat;
+  const rollDuration = () => 4250;
+
+  function stopThrow() {
+    clearTimeout(autoRollTimer);
+    clearTimeout(throwTimer);
+    autoRollTimer = throwTimer = null;
+    throwKey = '';
+    throwSkipped = false;
+    $('throwStage').hidden = true;
+  }
+
+  function beginThrow() {
+    if (!isTableHost() || waitingForStart || state.phase !== 'opening' || state.opening) return;
+    const dice = rollDice();
+    state.opening = C.wallOpening(dice, state.wall.length, state.dealerSeat);
+    throwStart = performance.now();
+    syncAllP2PPeers();
+    renderAll();
+  }
+
+  function finishThrow() {
+    if (!isTableHost() || state.phase !== 'opening') return;
+    stopThrow();
+    const table = state;
+    if (!table.opening) return;
+    state = C.createNewHand({ ...table, dice: table.opening.dice });
+    state.controllerEpoch = table.controllerEpoch;
+    state.swapDirActual = table.swapDirActual;
+    state.swapOffset = table.swapOffset;
+    state.log[0].swapDir = table.swapDirActual;
+    if (playMode === 'local') {
+      viewingSeat = findNextLocalHumanActor() ?? viewingSeat;
+      if (isHumanSeat(viewingSeat)) showPassCurtain(viewingSeat);
+    }
+    afterStateChange();
+  }
+
+  function makeDice(values) {
+    const pips = ['', '5', '19', '159', '1379', '13579', '134679'];
+    return values.map(front => {
+      const top = [0,2,3,1,1,3,2][front];
+      const right = [0,3,1,2,5,6,4][front];
+      const faces = [front, 7 - front, top, 7 - top, right, 7 - right];
+      return '<div class="toss"><div class="cube">' + faces.map(n =>
+        '<span class="die-face d' + n + '">' + Array.from(pips[n], k =>
+          '<i style="grid-area:' + (1 + Math.floor((k - 1) / 3)) + '/' + (1 + (k - 1) % 3) + '"></i>').join('') +
+        '</span>').join('') + '</div></div>';
+    }).join('');
+  }
+
+  function throwSummary() {
+    return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat);
+  }
+
+  function thrownDice() {
+    return state.opening?.dice;
+  }
+
+  function paintThrow(ms) {
+    const o = state.opening, dice = thrownDice();
+    const roller = rollerSeat();
+    const total = dice ? dice.reduce((sum, n) => sum+n, 0) : 0;
+    const countEnd = 2150;
+    const counting = dice && ms >= 1000 && ms < countEnd;
+    const reveal = o && ms >= countEnd;
+    const packet = reveal ? Math.max(0, Math.min(17, Math.floor((ms - rollDuration() + 1190) / 65) + 1)) : 0;
+    const step = counting ? Math.min(total, 1 + Math.floor((ms - 1000) * total / (countEnd - 1000))) : 1;
+    const active = reveal ? (packet ? (state.dealerSeat + packet - 1) % 4 : o.side)
+      : (roller + step - 1) % 4;
+    for (let rel = 0; rel < 4; rel++) {
+      const seat = (viewingSeat + rel) % 4;
+      const chip = $('throwSeat' + rel);
+      chip.classList.toggle('lit', seat === active);
+      chip.classList.toggle('east', Boolean(reveal && seat === o.side));
+      const offset = (seat - state.dealerSeat + 4) % 4;
+      const taken = Math.min(12, 4 * Math.floor((packet + 3 - offset) / 4))
+        + Number(packet > 12 + offset) + Number(packet === 17 && !offset);
+      const name = (seat === state.dealerSeat ? t('dealerMark') + ' · ' : '') +
+        seatDisplayName(seat) + (taken ? ' ×' + taken : '');
+      if (chip.textContent !== name) chip.textContent = name;
+      const rack = $('throwRack' + rel);
+      if (rack.childElementCount !== taken) rack.innerHTML = '<i></i>'.repeat(taken);
+    }
+    const button = $('throwButton');
+    button.hidden = !dice ? !isLocalControlSeat(roller) : throwSkipped || ms >= rollDuration();
+    button.textContent = t(dice ? 'skipRoll' : 'rollDice');
+    $('throwTotal').textContent = dice && ms >= 1000 ?
+      dice.join(' + ') + ' = ' + total
+      : t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat);
+    $('throwStatus').textContent = packet ? t('dealTiles') : reveal
+      ? t('wallBreak').split('·')[0].trim() + ' · ' + openSeatName(o.side) + ' − ' + o.skip
+      : counting ? step + ' / ' + total
+      : seatDisplayName(roller) + ' · ' + (isHumanSeat(roller) ? t('human') : t('ai'));
+    const summary = reveal ? throwSummary() : !dice && button.hidden ? t('rollDice') + ' …' : '';
+    if ($('throwSummary').textContent !== summary) $('throwSummary').textContent = summary;
+    $('throwStage').classList.toggle('settled', throwSkipped);
+  }
+
+  function renderThrow() {
+    if (state.phase !== 'opening' || waitingForStart || (!isTableHost() && !announcedPoints)) {
+      if (throwKey) stopThrow();
+      return;
+    }
+    const dice = thrownDice();
+    const key = state.throwId + (dice ? '-roll' : '-ready');
+    if (key !== throwKey) {
+      stopThrow();
+      throwKey = key;
+      $('throwStage').hidden = false;
+      $('throwDice').classList.toggle('rolling', Boolean(dice));
+      $('throwDice').innerHTML = makeDice(dice || [1, 4]);
+      if (dice && !isTableHost()) {
+        const elapsed = Math.min(rollDuration(), Math.max(0, state.throwElapsed || 0));
+        throwStart = performance.now() - elapsed;
+        for (const animation of $('throwDice').getAnimations({ subtree: true })) animation.currentTime = elapsed;
+      }
+    }
+    clearTimeout(autoRollTimer);
+    clearTimeout(throwTimer);
+    if (!dice) {
+      paintThrow(0);
+      if (isTableHost() && !isHumanSeat(rollerSeat())) autoRollTimer = setTimeout(beginThrow, 350);
+      return;
+    }
+    function tick() {
+      if (key !== throwKey) return;
+      const ms = performance.now() - throwStart;
+      if (ms >= rollDuration() && isTableHost()) { finishThrow(); return; }
+      if (!throwSkipped) paintThrow(ms);
+      if (ms < rollDuration()) throwTimer = setTimeout(tick, 30);
+    }
+    tick();
+  }
+
+  function handleThrowClick() {
+    if (state.phase !== 'opening' || waitingForStart) return;
+    if (thrownDice()) {
+      if (isTableHost() && !p2pPeers.size) finishThrow();
+      else { throwSkipped = true; paintThrow(rollDuration()); }
+    } else if (isLocalControlSeat(rollerSeat())) {
+      if (isTableHost()) beginThrow();
+      else activeTransport.sendTo(activeTransport.hostPeerId, { type: 'roll_dice', throwId: state.throwId });
+    }
+  }
+
   function rollDice() {
     return Array.from({ length: 2 }, () => drawIndex(6) + 1);
   }
@@ -1912,17 +2080,70 @@
 
   function openingText(compact = false) {
     const o = state?.opening;
+    if (state?.phase === 'opening') return '';
     if (!o || !Array.isArray(o.dice)) return '';
-    const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
-    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
-    if (compact) return roll + ' · ' + first;
     const total = o.dice.reduce((sum, n) => sum + n, 0);
+    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) {
+      const value = total;
+      if (getActiveLang() === 'zh-TW') return value + '點 · ' + openSeatName(o.firstSeat) + '第' + o.firstStack + '墩';
+      if (getActiveLang() === 'zh-CN') return value + '点 · ' + openSeatName(o.firstSeat) + '第' + o.firstStack + '墩';
+      return value + ' · ' + first;
+    }
     return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
-      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
+      o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
       '\n' + t('firstStack') + ' · ' + first;
   }
 
+  function renderWindGuide() {
+    const guide = $('windGuide');
+    guide.hidden = state.phase === 'opening';
+    if (guide.hidden) return;
+    const zh = getActiveLang().startsWith('zh');
+    const spectator = playMode === 'p2p' && p2pRole === 'spectator';
+    const side = state.opening?.side;
+    const rel = Number.isInteger(side) ? (side - viewingSeat + 4) % 4 : null;
+    const pos = t(spectator ? 'guidePositions' : 'guideSides').split('|')[rel];
+    const title = zh ? '第' + state.handNumber + '手' : '#' + state.handNumber;
+    const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
+    $('guideRound').textContent = title;
+    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
+    $('guideSide').textContent = wall;
+
+    const bonuses = $('guideBonuses');
+    const cap = state.rules.fanCap ? t('capTag', { n: state.rules.fanCap }) : t('capNone');
+    $('guideCap').textContent = cap;
+    const fan = zh ? '番' : 'F';
+    const bonus = state.rules.zimoBonus;
+    const draw = bonus === 'fan' ? '+1' + fan : bonus === 'base' ? (zh ? '+1底' : t('zimoBase')) : '+0';
+    const labels = [[t('guideRoot'), '+1' + fan], [t('guideDraw'), draw]];
+    const key = JSON.stringify(labels);
+    if (bonuses.dataset.key !== key) {
+      bonuses.dataset.key = key;
+      bonuses.replaceChildren();
+      for (const [name, amount] of labels) {
+        const group = document.createElement('span');
+        group.className = 'wind-bonus';
+        const caption = document.createElement('span');
+        caption.textContent = name;
+        const value = document.createElement('strong');
+        value.dir = 'ltr';
+        value.textContent = amount;
+        group.append(caption, value);
+        bonuses.append(group);
+      }
+    }
+    const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
+    const info = labels.map(pair => pair.join(' ')).join(' · ');
+    guide.title = title + ' · ' + breakInfo + '\n' + cap + ' · ' + info;
+    if (zh) guide.title += getActiveLang() === 'zh-TW'
+      ? '\n四張同牌算一根，龍七對已包含第一根。'
+      : '\n四张同牌算一根，龙七对已包含第一根。';
+    guide.setAttribute('aria-label', guide.title);
+  }
+
   function renderOpening() {
+    renderWindGuide();
     const el = $('openingInfo');
     const text = openingText(true);
     el.hidden = !text;
@@ -1934,7 +2155,9 @@
   }
 
   function bindOpening() {
+    $('throwButton').addEventListener('click', handleThrowClick);
     $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
+    $('windGuide').addEventListener('click', () => showPointDetails(state.rules));
     $('roomBegin').addEventListener('click', () => {
       if (!activeTransport?.isHost || !waitingForStart) return;
       waitingForStart = false;
@@ -1944,7 +2167,20 @@
       scheduleAiIfNeeded();
     });
     for (const id of ['disconnectBtn', 'leaveToAiBtn']) {
-      $(id)?.addEventListener('click', () => prepareSeats(false));
+      $(id)?.addEventListener('click', () => {
+        prepareSeats(false);
+        if (state?.phase !== 'opening') return;
+        const pending = state;
+        stopThrow();
+        // A guest has no private wall. Start a fresh solo hand after the room closes.
+        queueMicrotask(() => {
+          if (state !== pending || playMode !== 'solo' || activeTransport) return;
+          p2pSeat = viewingSeat = 0;
+          p2pRole = 'player';
+          seatTypes = ['human', 'ai', 'ai', 'ai'];
+          startNewHand({ rules: prefs.rules });
+        });
+      });
     }
   }
 
@@ -1986,7 +2222,9 @@
   }
 
   function showPointDetails(rules) {
-    $('pointTerms').textContent = (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
+    const guide = $('windGuide');
+    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
     }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);
@@ -2192,11 +2430,11 @@
     });
 
     $('ioBtn').addEventListener('click', () => {
-      $('ioTextarea').value = state ? C.exportRecordText(state) : '';
+      $('ioTextarea').value = state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
       $('ioStatus').textContent = ''; $('ioDialog').showModal();
     });
     $('ioCopyBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('ioTextarea').value); showToast(t('copied')); }
+      try { await copyWithFallback($('ioTextarea').value); showToast(t('copied')); }
       catch { $('ioTextarea').select(); }
     });
     $('ioDownloadBtn').addEventListener('click', () => {
@@ -2217,12 +2455,12 @@
 
     $('puzzleBtn').addEventListener('click', openPuzzleDialog);
     $('shareCopyLinkBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('shareUrlInput').value); showToast(t('copied')); }
+      try { await copyWithFallback($('shareUrlInput').value); showToast(t('copied')); }
       catch { $('shareUrlInput').select(); }
     });
     $('shareCopyRecordBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(C.exportRecordText(state)); showToast(t('copied')); }
-      catch { showToast(t('ioError')); }
+      try { await copyWithFallback(C.exportRecordText(state)); showToast(t('copied')); }
+      catch { showToast(t('copyFailed')); }
     });
     $('shareNativeBtn').addEventListener('click', async () => {
       try { if (navigator.share) await navigator.share({ title: t('appTitle'), url: $('shareUrlInput').value }); } catch { /* cancel */ }
@@ -2321,6 +2559,8 @@
       winCount: state?.winCount || 0,
       room: p2pRoomCode,
       dealerSeat: state?.dealerSeat,
+      opening: state?.opening ? { ...state.opening, dice: state.opening.dice.slice() } : null,
+      roller: state?.phase === 'opening' ? rollerSeat() : null,
       p2pSeat,
       p2pRole,
       seatTypes: seatTypes.slice(),
@@ -2370,3 +2610,26 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Clipboard access can be unavailable even on a secure origin.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.readOnly = true;
+  field.value = text;
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+  (active?.closest('dialog[open]') || document.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}

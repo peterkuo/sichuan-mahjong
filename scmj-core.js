@@ -671,6 +671,13 @@
       redoStack: []
     };
 
+    // Wait for the actual throw before exposing or dealing any tiles.
+    if (o.deferDeal) {
+      state.phase = state.turnPhase = 'opening';
+      state.throwId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+      return state;
+    }
+
     // Deal 13 tiles each, plus 14th to dealer (wall remaining = 55)
     // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
     for (let taken = 0; taken < 13;) {

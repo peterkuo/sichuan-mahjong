@@ -130,3 +130,33 @@ node tools/smoke.mjs --url https://peterkuo.github.io/sichuan-mahjong/
 ## v008 回歸檢查
 
 單人新場由四家等機率抽莊。新場和續局分流，連莊、輪莊、牌譜與指定題目依原局面。驗收需涵蓋玩家及 AI 起莊，固定手牌測試另載指定牌譜。
+
+## 2026-12-29 · wave1 SICHUAN-MAHJONG-P1-001
+
+單人前進至歷史末端才交回既有 scheduleAiIfNeeded 判斷下一手。保留中途回看，不改叫牌、出牌、棋力、同機或連線規則。 Chrome 桌機及手機尺寸離線檔、專案測試 16 項通過，靜態檢查無新增錯誤或警告。v009 僅本機預覽，未提交、未發布。
+
+## 2026-12-29 · wave5 SICHUAN-MAHJONG-P2-001
+
+已修正「定缺後可留缺門牌打其他門，規則未交代」。Chrome 本機與離線版回測及專案驗證 16 項通過，靜態檢查無新增項目。v009 僅本機預覽，未提交、未發布。
+
+## T5 靜態回測 · v009
+
+已處理 clipboard-missing-execcommand、css-grid-unbounded-single-col、i18n-undefined-key、moreapps-id-nonstandard。Chrome 網頁與離線版、專案測試 16 項及 strict 通過。沿用本機候選，未提交、未發布。
+
+## 2026-12-30 · v009 擲骰開局
+
+- 沿用本機候選版，未提交、未發布，Actions 維持暫停。兩骰合計決定開門牆，較小點數決定跳過幾墩。108 張萬筒索，無風牌、花牌或對應加番。保留換三張、定缺與血戰流程。
+- 真人手動擲，AI 自動。連線房主核對該手與指定座位。擲骰前不發手牌，略過動畫只影響自己的畫面。單機可直接略過。牌譜保留骰點與開門位置，舊牌譜不重擲。
+- 已重建 offline.html。tools/verify.mjs 和 tools/points.test.mjs 通過，stability-lint 零錯誤與警告。Chrome 1280×800、390×844、離線單檔、同機四人加觀戰、觀戰者開局前離房後恢復單機牌牆均通過。驗證換三張、定缺與四家缺門標示。未測實體手機與跨裝置 WebRTC。
+- 參考[血戰到底規則](https://www.sanbaiman.com/old_blogs/tools/rules/MIL-SBR.pdf#page=12)與[MIL 介紹](https://mahjong-mil.org/wp-content/uploads/2024/08/Brief_Introduction_to_Bloody_Mahjong-1.pdf)。
+- 六道驗收通過，AI 強度測試每組輪換 128 手，牌題 8/8。另跑 tools/state-test.mjs，1,000 局零錯誤。
+
+## 2026-12-30 · v009 牌桌局況
+
+- 按手數顯示，每根一番、龍七對內含第一根，自摸依桌規加番、加底或不加，顯示封頂。牌桌常駐開門方位與加番提示，點整列可查明細。舊譜無骰點則開門未知。矮橫向視窗手牌改為單列。
+- 本機候選，未提交或發布，Actions 維持暫停。已重建離線檔。六道驗收、stability-lint、桌機與手機尺寸、離線版、同瀏覽器四人加觀戰通過。未測實體手機或跨裝置 WebRTC。
+
+## 2026-12-30 · v009 暗槓牌面
+
+- 川麻維持暗槓中間兩張公開、兩側蓋住。新增單機與連線快照的顯示回歸測試。
+- 本次授權提交 v009 至 main 並發布至 https://peterkuo.github.io/sichuan-mahjong/ ，封存 v008，Actions 維持暫停。桌機、手機尺寸、離線版與同瀏覽器四人加觀戰通過。未測實體手機或跨裝置 WebRTC。

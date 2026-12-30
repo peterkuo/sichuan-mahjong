@@ -575,8 +575,8 @@ html[data-felt="linen"] .river-tile.claimed {
 .discard-pop-label { font-size: 0.72rem; font-weight: 800; color: #fff8e6; white-space: nowrap; }
 .discard-pop.pos-0 { left: 50%; bottom: 6px; transform: translateX(-50%); }
 .discard-pop.pos-2 { left: 50%; top: 6px; transform: translateX(-50%); }
-.discard-pop.pos-1 { left: 8px; top: 50%; transform: translateY(-50%); }
-.discard-pop.pos-3 { right: 8px; top: 50%; transform: translateY(-50%); }
+.discard-pop.pos-1 { right: 8px; top: 50%; transform: translateY(-50%); }
+.discard-pop.pos-3 { left: 8px; top: 50%; transform: translateY(-50%); }
 
 .seat-callout {
   position: absolute;
@@ -596,8 +596,8 @@ html[data-felt="linen"] .river-tile.claimed {
 .seat-callout[hidden] { display: none; }
 .seat-callout.pos-0 { left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); }
 .seat-callout.pos-2 { left: 50%; top: calc(100% + 2px); transform: translateX(-50%); }
-.seat-callout.pos-1 { left: 4px; top: 50%; transform: translateY(-50%); }
-.seat-callout.pos-3 { right: 4px; top: 50%; transform: translateY(-50%); }
+.seat-callout.pos-1 { right: 4px; top: 50%; transform: translateY(-50%); }
+.seat-callout.pos-3 { left: 4px; top: 50%; transform: translateY(-50%); }
 .callout-stamp {
   display: inline-flex;
   align-items: center;
@@ -1397,7 +1397,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 }
 .point-picks button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; font-weight: 700; }
 .point-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr)); gap: 10px; }
-.point-fields label { display: grid; align-content: end; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.point-fields label {
+  grid-template-columns: minmax(0, 1fr); display: grid; align-content: end; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
 .point-fields input { box-sizing: border-box; width: 100%; min-height: 44px; font-size: 16px; cursor: text; font-variant-numeric: tabular-nums; }
 .point-fields input[aria-invalid="true"] { outline: 2px solid #bf4938; }
 .point-card output, .point-terms { display: block; margin-block-start: 10px; line-height: 1.55; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: pre-line; }
@@ -1430,6 +1431,229 @@ button.rule-tag::after { content: " ⓘ"; }
   .table-meta-bar .crypto-badge { min-width: 0; }
   #openingInfo { padding-inline: 3px; font-size: .72rem; }
 }
+
+/* Seats advance counterclockwise even in a right-to-left interface. */
+.table-mid, .river-mid-row { direction: ltr; }
+#seat1, #river1 { order: 1; }
+#seat3, #river3 { order: -1; }
+.throw-stage {
+  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center;
+  color: #fff7db; background: radial-gradient(ellipse at center, #31614f, #12382f 82%);
+  container-type: size; overflow: hidden;
+}
+.throw-table {
+  position: relative; width: min(96cqw, 110cqh, 640px); height: min(90cqh, 120cqw, 520px);
+  border: 1px solid #eed19744; border-radius: 22%;
+  box-shadow: inset 0 0 0 5px #14392f44, inset 0 0 0 6px #eed1971a;
+}
+.throw-seat {
+  position: absolute; display: grid; place-items: center; min-width: 4em; max-width: 46%;
+  padding: .5em .8em; border: 1px solid #ffeda84a; border-radius: 1em;
+  background: #12392f; text-align: center; font-weight: 650; font-size: clamp(12px, 3.4cqw, 17px);
+  font-variant-numeric: tabular-nums; line-height: 1.25; overflow-wrap: anywhere;
+}
+#throwSeat0 { bottom: 0; left: 50%; transform: translate(-50%, 35%); }
+#throwSeat2 { top: 0; left: 50%; transform: translate(-50%, -35%); }
+#throwSeat1, #throwSeat3 { top: 50%; transform: translateY(-50%); max-width: 21%; padding-inline: .45em; }
+#throwSeat1 { right: 1%; }
+#throwSeat3 { left: 1%; }
+.throw-seat.lit { color: #352604; background: #f6d27c; box-shadow: 0 0 26px #ffd27566; }
+.throw-seat.east { outline: 2px solid #ffda8a; outline-offset: 3px; }
+.throw-center {
+  position: absolute; inset: 10% 22%; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: min(2cqh, 14px);
+  text-align: center; font-size: clamp(13px, 3.6cqw, 18px); line-height: 1.3;
+}
+#throwTotal { color: #ffda8a; font-size: 1.24em; font-variant-numeric: tabular-nums; }
+#throwStatus { font-weight: 650; }
+#throwSummary { min-height: 1.4em; font-size: .92em; }
+#throwButton {
+  background: #ffda8a; color: #18332a; font-size: inherit; font-weight: 750;
+  min-height: 44px; border-radius: 24px; padding: .52em 1.35em; border: 1px solid #ffda8a;
+}
+.throw-stage:has(.rolling) #throwButton { color: #ffedc5; background: #143d32; border-color: #ffda8a88; }
+#throwDice {
+  --edge: min(11cqw, 11cqh, 56px); display: flex; gap: calc(var(--edge) * .44);
+  padding-block: calc(var(--edge) * .34); perspective: 680px;
+}
+.toss, .cube { width: var(--edge); height: var(--edge); transform-style: preserve-3d; }
+.toss { position: relative; --dx: -95%; --tilt: -9deg; }
+.toss:nth-child(2) { --dx: 10%; --tilt: 5deg; }
+.toss:nth-child(3) { --dx: 95%; --tilt: 12deg; }
+.cube { transform: rotateZ(var(--tilt)) rotateX(-14deg) rotateY(-14deg); }
+.toss::before {
+  content: ""; position: absolute; inset: 25% 0 -17%; background: #071e19b3; filter: blur(5px);
+  border-radius: 30%; transform: translateZ(calc(var(--edge) * -.6));
+}
+.die-face {
+  position: absolute; inset: 0; display: grid; grid-template: repeat(3,1fr) / repeat(3,1fr);
+  padding: 11%; border-radius: 11%; background: #fff9e8; box-shadow: inset 0 -2px 4px #94826685;
+  backface-visibility: hidden; transform: var(--angle, rotateY(0deg)) translateZ(calc(var(--edge) * .48));
+}
+.die-face:nth-child(2) { --angle: rotateY(180deg); }
+.die-face:nth-child(3) { --angle: rotateX(90deg); }
+.die-face:nth-child(4) { --angle: rotateX(-90deg); }
+.die-face:nth-child(5) { --angle: rotateY(90deg); background: #d7c9ac; }
+.die-face:nth-child(6) { --angle: rotateY(-90deg); }
+.die-face i { place-self: center; width: 78%; aspect-ratio: 1; border-radius: 50%; background: #172d33; box-shadow: inset 0 2px 2px #0005; }
+.die-face.d1 i, .die-face.d4 i { background: #c53728; }
+.die-face.d1 i { width: 144%; }
+@media (prefers-reduced-motion: no-preference) {
+  .rolling .toss { animation: die-bounce .94s ease-out both; }
+  .rolling .cube { animation: die-spin .96s cubic-bezier(.13,.45,.33,1) both; }
+  .rolling .toss:nth-child(2), .rolling .toss:nth-child(2) .cube { animation-delay: .05s; }
+  .rolling .toss:nth-child(3), .rolling .toss:nth-child(3) .cube { animation-duration: .86s; }
+  .settled .rolling :is(.cube, .toss) { animation: none; }
+}
+@keyframes die-spin {
+  from { transform: rotateZ(-125deg) rotateX(662deg) rotateY(-514deg); }
+  to { transform: rotateZ(var(--tilt)) rotateX(-14deg) rotateY(-14deg); }
+}
+@keyframes die-bounce {
+  0% { transform: translate3d(var(--dx), -125%, 80px); }
+  36% { transform: translate3d(calc(var(--dx) * -.23), 24%, 0); }
+  56% { transform: translate3d(calc(var(--dx) * .14), -32%, 24px); }
+  74% { transform: translateY(8%); }
+  86% { transform: translateY(-6%); }
+  100% { transform: translateY(0); }
+}
+@container (height < 355px) {
+  .throw-center { gap: 3px; font-size: 12px; }
+  .throw-seat { padding: .2em; font-size: 12px; }
+}
+@media (max-width: 959px) {
+  .throw-stage { bottom: 52px; }
+  .table-felt:has(.throw-stage:not([hidden])) .mobile-quick-bar { position: absolute; bottom: 5px; left: 5px; right: 5px; z-index: 31; }
+  .table-felt:has(.throw-stage:not([hidden])) .self-zone { visibility: hidden; }
+}
+
+.throw-racks > div {
+  display: flex; gap: 1px; position: absolute; pointer-events: none;
+  --back: min(1.65cqw, 1.8cqh, 10px);
+}
+.throw-racks i {
+  width: var(--back); height: calc(1.46 * var(--back)); background: #e5bf65;
+  border-radius: 2px; border: 1px solid #fff2ca; box-shadow: 0 2px #a99972;
+}
+#throwRack0 { bottom: 10%; left: 50%; transform: translateX(-50%); }
+#throwRack2 { top: 10%; left: 50%; transform: translateX(-50%); }
+#throwRack1, #throwRack3 { top: 50%; transform: translate(-50%,-50%) rotate(90deg); }
+#throwRack1 { left: 90%; }
+#throwRack3 { left: 10%; }
+@container (height < 440px) {
+  .throw-racks { display: none; }
+}
+.throw-seat { z-index: 1; }
+#throwRack1 i:nth-child(8), #throwRack3 i:nth-child(8) { margin-right: min(15cqh, 72px); }
+
+@media (max-width:959px) {
+  .table-felt:has(.throw-stage:not([hidden])) .self-zone .hand-actions { visibility: visible; position: absolute; bottom: 3px; left: 4px; right: 4px; z-index:31; }
+  .table-felt:has(.throw-stage:not([hidden])) .self-zone .hand-actions > :not(.mob-only) { display:none; }
+}
+
+/* Keep the round, break and scoring winds visible from each player's seat. */
+.wind-guide {
+  --guide-gold: #ffdb88;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(12px, 2vw, 32px);
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 16px;
+  color: var(--felt-ink);
+  background: var(--felt-chip);
+  border: 1px solid var(--felt-border);
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: .98rem;
+  line-height: 1.15;
+}
+html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
+.wind-guide:is(:hover, :focus-visible) { border-color: var(--guide-gold); }
+#guideRound { font-size: 1.38rem; font-weight: 800; color: var(--guide-gold); }
+.guide-break, .guide-bonuses { display: flex; align-items: center; }
+.guide-break { gap: .38em; font-weight: 700; }
+#guideArrow { color: var(--guide-gold); font: bold 1.5em/1 system-ui, sans-serif; }
+.guide-condition { margin-inline-start: auto; font-size: .83rem; color: var(--felt-muted); }
+.guide-bonuses { gap: 20px; }
+.wind-bonus {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto;
+  text-align: start;
+  column-gap: 7px;
+}
+.wind-bonus b {
+  display: grid;
+  place-items: center;
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 36px;
+  font-size: 1.26rem;
+  color: #183d34;
+  background: #fffaf0;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #b8ac90;
+}
+.wind-bonus span { color: var(--felt-muted); font-size: .78rem; font-weight: 600; }
+.wind-bonus strong { color: var(--guide-gold); font-size: 1.05rem; font-weight: 800; }
+@media (max-width: 1120px) {
+  .guide-condition { display: none; }
+  .guide-bonuses { margin-inline-start: auto; }
+}
+@media (max-width: 600px) {
+  .wind-guide { min-height: 46px; padding: 4px 8px; gap: 10px; font-size: .88rem; }
+  #guideRound { font-size: 1.08rem; }
+  .guide-break { gap: 2px; }
+  .guide-bonuses { gap: 12px; }
+  .wind-bonus { column-gap: 4px; }
+  .wind-bonus b { width: 25px; height: 31px; font-size: 1.1rem; }
+  .wind-bonus span { font-size: .73rem; }
+  .wind-bonus strong { font-size: .92rem; }
+}
+@media (max-width: 374px) {
+  .wind-guide { padding-inline: 5px; gap: 6px; font-size: .79rem; }
+  #guideRound { font-size: .96rem; }
+  .guide-bonuses { gap: 7px; }
+  .wind-bonus b { width: 22px; height: 29px; font-size: 1rem; }
+  .wind-bonus strong { font-size: .81rem; }
+}
+
+.guide-bonuses .wind-bonus { grid-template-columns: auto; text-align: center; }
+.guide-bonuses .wind-bonus + .wind-bonus { border-inline-start: 1px solid var(--felt-border); padding-inline-start: 14px; }
+@media (max-width: 600px) {
+  .guide-bonuses .wind-bonus + .wind-bonus { padding-inline-start: 8px; }
+}
+
+/* Short landscape windows need room for both the guide and the action row. */
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
+  .table-felt { gap: 2px; }
+  .wind-guide { min-height: 39px; padding: 3px 10px; }
+  #guideRound { font-size: 1rem; }
+  .wind-bonus b { width: 24px; height: 29px; font-size: 1rem; }
+  .wind-bonus span { font-size: .68rem; }
+  .wind-bonus strong { font-size: .86rem; }
+  .self-zone { gap: 2px; }
+  .player-hand { flex-direction: row; align-items: flex-end; min-height: 0; gap: 2px; padding: 6px 0 1px; }
+  .player-hand .hand-row { display: contents; }
+  .player-hand .tile-btn { height: auto; width: 37px; flex: 0 1 37px; aspect-ratio: 3 / 4; }
+  .tile-preview-strip:empty { display: none; }
+  .seat-top { flex-direction: row; justify-content: center; align-items: center; }
+  .seat-top .seat-backs { display: none; }
+  .mj-tile-sm { width: 19px; height: 25px; }
+  .mobile-quick-bar .mq-btn, .hand-actions .act-btn { min-height: 34px; }
+}
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
+  .table-felt:has(.setup-bar:not([hidden])) .river { min-height: 0; }
+  .table-felt:has(.setup-bar:not([hidden])) .compass-hub {
+    flex-direction: row;
+    gap: 8px;
+    max-width: 300px;
+  }
+  .table-felt:has(.setup-bar:not([hidden])) .compass-wind { display: none; }
+}
 </style>
 </head>
 <body>
@@ -1439,7 +1663,7 @@ button.rule-tag::after { content: " ⓘ"; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Sichuan Bloody Battle Mahjong</h1>
         <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
-        <span id="version" class="version-tag" dir="ltr">v006 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v009 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1458,6 +1682,31 @@ button.rule-tag::after { content: " ⓘ"; }
       <!-- Left Column: Mahjong Felt Table -->
       <section class="pane-table" aria-label="Mahjong table">
         <div class="table-felt">
+          <div id="throwStage" class="throw-stage" hidden>
+            <div class="throw-table">
+              <span class="throw-seat" id="throwSeat2"></span>
+              <span class="throw-seat" id="throwSeat3"></span>
+              <span class="throw-seat" id="throwSeat1"></span>
+              <span class="throw-seat" id="throwSeat0"></span>
+              <div aria-hidden="true" class="throw-racks">
+                <div id="throwRack0"></div><div id="throwRack1"></div>
+                <div id="throwRack2"></div><div id="throwRack3"></div>
+              </div>
+              <div class="throw-center">
+                <strong id="throwTotal" dir="ltr"></strong>
+                <div id="throwDice" aria-hidden="true" dir="ltr"></div>
+                <div id="throwStatus"></div>
+                <div id="throwSummary" role="status"></div>
+                <button type="button" id="throwButton" hidden></button>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
+            <strong id="guideRound"></strong>
+            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
+            <span class="guide-condition" id="guideCap"></span>
+            <span id="guideBonuses" class="guide-bonuses"></span>
+          </button>
           <!-- Compact Status Strip -->
           <div class="table-meta-bar">
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
@@ -1486,7 +1735,7 @@ button.rule-tag::after { content: " ⓘ"; }
 
           <!-- Middle Row: Left Seat (Seat 1), Center Arena, Right Seat (Seat 3) -->
           <div class="table-mid">
-            <div id="seat1" class="seat seat-side seat-left" data-seat="1">
+            <div id="seat1" class="seat seat-side seat-right" data-seat="1">
               <div class="seat-chip">
                 <span class="seat-name" id="seat1Name">West</span>
                 <span class="seat-role" id="seat1Role">AI</span>
@@ -1518,7 +1767,7 @@ button.rule-tag::after { content: " ⓘ"; }
               <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
-            <div id="seat3" class="seat seat-side seat-right" data-seat="3">
+            <div id="seat3" class="seat seat-side seat-left" data-seat="3">
               <div class="seat-chip">
                 <span class="seat-name" id="seat3Name">East</span>
                 <span class="seat-role" id="seat3Role">AI</span>
@@ -1953,7 +2202,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
         <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=sichuan-mahjong&amp;v=v006&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
-        <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
   </dialog>
@@ -1973,7 +2222,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v008';
+const RELEASE = 'v009';
 </script>
 <script>
 'use strict';
@@ -2230,7 +2479,7 @@ const messages = {
     "pz7Desc": "Drop 5s to aim for 2-Fan All Terminals (1/9 in every group).",
     "pz8Title": "8. Avoid Flower Pig",
     "pz8Desc": "Clear your last Dots void tile (8p) immediately to avoid the max-fan penalty.",
-    "helpPlay": "**How to play:** Tap a tile once to raise it and highlight matching discards, then tap again (or press **Discard**) to play. In **Swap-Three**, pick 3 tiles of the same suit. In **Dingque**, choose 1 void suit before playing.",
+    "helpPlay": "**How to play:** Tap a tile once to raise it and highlight matching discards, then tap again (or press **Discard**) to play. In **Swap-Three**, pick 3 tiles of the same suit. In **Dingque**, choose 1 void suit before playing. You may keep void tiles, but cannot win, pong or kong until cleared and risk a penalty at a draw. Advice prioritizes clearing them.",
     "helpRules": "**Bloody Battle rules:** 108 pure suited tiles (no honors or flowers), **no Chi** (only Win / Pong / Kong). When someone wins they settle immediately and exit; play continues until **3 players win** or the **wall empties**. Kongs pay **Wind & Rain** instantly (direct 2×, add 1×/active, concealed 2×/active). On draw, **Flower Pigs** pay max-cap fan and **non-tenpai** pay tenpai max wait.",
     "helpUndo": "**Undo rule:** Against AI, **↶ Undo / ↷ Forward** is instant. Against humans, undo requires opponent consent.",
     "helpEval": "**Evaluation (◎):** Shows Swap-Three, Dingque, shanten, effective draws (ukeire), and **void-aware defense risk** strictly from public info and your own hand.",
@@ -2519,7 +2768,7 @@ const messages = {
     "pz7Desc": "打掉 5 條朝 2 番帶么九衝刺。",
     "pz8Title": "8. 避免流局花豬",
     "pz8Desc": "立即打掉最後一張定缺筒子（8 筒）免賠最大番。",
-    "helpPlay": "**基本操作：** 點一次手牌浮起並高亮牌河相同牌，再點一次或按「**打出**」出牌。開局若有**換三張**，請選同花色 3 張；**定缺**階段必選一門缺門花色。",
+    "helpPlay": "**基本操作：** 點一次手牌浮起並高亮牌河相同牌，再點一次或按「**打出**」出牌。開局若有**換三張**，請選同花色 3 張；**定缺**階段必選一門缺門花色。 可暫留缺門牌，但不能胡、碰或槓，流局有花豬風險。評估優先建議打缺。",
     "helpRules": "**血戰到底規則：** 108 張純花色（無字無花）、**不可吃牌**（只能碰／槓／胡）。一家胡牌立即結算鎖定退場，剩餘玩家繼續摸打直到**三家胡牌**或**牌牆摸完**。槓牌即時結算**刮風下雨**，流局執行**退稅、查花豬與查大叫**。",
     "helpUndo": "**悔棋規則：** 對 AI 可隨時無條件「**↶ 悔棋 │ ↷ 前進**」；真人對戰則須對方同意。",
     "helpEval": "**即時評估（◎）：** 嚴格僅依公開資訊與自身手牌，計算換三張、定缺推薦、向聽數、進張枚數與**對手定缺安張風險**。",
@@ -2808,7 +3057,7 @@ const messages = {
     "pz7Desc": "打掉 5 条朝 2 番带么九冲刺。",
     "pz8Title": "8. 避免流局花猪",
     "pz8Desc": "立即打掉最后一张定缺筒子（8 筒）免赔最大番。",
-    "helpPlay": "**基本操作：** 点一次手牌浮起并高亮牌河相同牌，再点一次或按“**打出**”出牌。开局若有**换三张**，请选同花色 3 张；**定缺**阶段必选一门缺门花色。",
+    "helpPlay": "**基本操作：** 点一次手牌浮起并高亮牌河相同牌，再点一次或按“**打出**”出牌。开局若有**换三张**，请选同花色 3 张；**定缺**阶段必选一门缺门花色。 可暂留缺门牌，但不能胡、碰或杠，流局有花猪风险。评估优先建议打缺。",
     "helpRules": "**血战到底规则：** 108 张纯花色（无字无花）、**不可吃牌**（只能碰／杠／胡）。一家胡牌立即结算锁定退场，剩余玩家继续摸打直到**三家胡牌**或**牌墙摸完**。杠牌即时结算**刮风下雨**，流局执行**退税、查花猪与查大叫**。",
     "helpUndo": "**悔棋规则：** 对 AI 可随时无条件“**↶ 悔棋 │ ↷ 前进**”；真人对战则须对方同意。",
     "helpEval": "**实时评估（◎）：** 严格仅依公开信息与自身手牌，计算换三张、定缺推荐、向听数、进张枚数与**对手定缺安张风险**。",
@@ -2961,6 +3210,81 @@ function detectLanguage(languages, fallback) {
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { messages, detectLanguage };
+
+for (const [code, labels] of Object.entries({
+  "en": {"copyFailed":"Copy failed","pointDealer":"Dealer"},
+  "zh-TW": {"copyFailed":"複製失敗","pointDealer":"莊家"},
+  "zh-CN": {"copyFailed":"复制失败","pointDealer":"庄家"},
+  "ja": {"copyFailed":"コピーできませんでした","pointDealer":"親"},
+  "ko": {"copyFailed":"복사 실패","pointDealer":"친"},
+  "es": {"copyFailed":"No se pudo copiar","pointDealer":"Repartidor"},
+  "pt": {"copyFailed":"Falha ao copiar","pointDealer":"Distribuidor"},
+  "fr": {"copyFailed":"Échec de la copie","pointDealer":"Donneur"},
+  "de": {"copyFailed":"Kopieren fehlgeschlagen","pointDealer":"Geber"},
+  "it": {"copyFailed":"Copia non riuscita","pointDealer":"Mazziere"},
+  "ru": {"copyFailed":"Не удалось скопировать","pointDealer":"Сдающий"},
+  "tr": {"copyFailed":"Kopyalama başarısız","pointDealer":"Dağıtıcı"},
+  "ar": {"copyFailed":"تعذّر النسخ","pointDealer":"الموزّع"},
+  "hi": {"copyFailed":"कॉपी नहीं हुआ","pointDealer":"डीलर"},
+  "bn": {"copyFailed":"কপি করা যায়নি","pointDealer":"ডিলার"},
+  "id": {"copyFailed":"Gagal menyalin","pointDealer":"Pembagi"},
+  "vi": {"copyFailed":"Không thể sao chép","pointDealer":"Người chia bài"},
+  "th": {"copyFailed":"คัดลอกไม่สำเร็จ","pointDealer":"เจ้ามือ"}
+})) {
+  if (messages[code]) Object.assign(messages[code], labels);
+}
+
+// Public wall-opening sequence.
+for (const [code, labels] of Object.entries({
+  "en": ["Roll dice","Skip","Dealing","Seat wind"],
+  "zh-TW": ["擲骰子","跳過動畫","發牌中","門風"],
+  "zh-CN": ["掷骰子","跳过动画","发牌中","门风"],
+  "ja": ["サイコロを振る","スキップ","配牌中","自風"],
+  "ko": ["주사위 굴리기","건너뛰기","배패 중","자풍"],
+  "es": ["Tirar dados","Omitir","Repartiendo","Viento propio"],
+  "pt": ["Lançar dados","Pular","Distribuindo","Vento pessoal"],
+  "fr": ["Lancer les dés","Passer","Distribution","Vent du siège"],
+  "de": ["Würfeln","Überspringen","Austeilen","Sitzwind"],
+  "it": ["Lancia i dadi","Salta","Distribuzione","Vento di posto"],
+  "ru": ["Бросить кубики","Пропустить","Раздача","Свой ветер"],
+  "tr": ["Zar at","Atla","Dağıtılıyor","Koltuk rüzgârı"],
+  "ar": ["رمِ النرد","تخطّ","توزيع","ريح المقعد"],
+  "hi": ["पासे फेंकें","छोड़ें","बाँटना","सीट की हवा"],
+  "bn": ["পাশা ফেলুন","এড়িয়ে যান","বণ্টন","আসনের বাতাস"],
+  "id": ["Lempar dadu","Lewati","Membagikan","Angin kursi"],
+  "vi": ["Gieo xúc xắc","Bỏ qua","Chia bài","Gió nhà"],
+  "th": ["ทอยลูกเต๋า","ข้าม","แจกไพ่","ลมประจำที่"]
+})) {
+  const d = messages[code];
+  [d.rollDice, d.skipRoll, d.dealTiles, d.ownWindLabel] = labels;
+}
+
+// Compact labels for the always-visible table guide.
+for (const [code, labels] of Object.entries({
+  'zh-TW': ['每根','自摸','開門','剩 {n} 張','自己|右家|對家|左家','下方|右方|上方|左方'],
+  'zh-CN': ['每根','自摸','开门','剩 {n} 张','自己|右家|对家|左家','下方|右方|上方|左方'],
+  en: ['Per root','Self-draw','Break','Wall {n}'],
+  ja: ['根ごと','ツモ','開門','残り{n}枚'],
+  ko: ['뿌리당','쯔모','개문','남은 패 {n}'],
+  es: ['Por raíz','Robo','Corte','Muro {n}'],
+  pt: ['Por raiz','Compra','Corte','Muro {n}'],
+  fr: ['Racine','Pioche','Brèche','Mur {n}'],
+  de: ['Wurzel','Zug','Schnitt','Mauer {n}'],
+  it: ['Radice','Pesca','Taglio','Muro {n}'],
+  ru: ['Корень','Сам взял','Разрыв','Стена {n}'],
+  tr: ['Kök','Çekiş','Kesim','Duvar {n}'],
+  ar: ['لكل جذر','سحب ذاتي','الفتح','الجدار {n}'],
+  hi: ['प्रति जड़','खुद खींचा','कट','दीवार {n}'],
+  bn: ['প্রতি মূল','নিজে টানা','কাট','দেয়াল {n}'],
+  id: ['Per akar','Tarik','Potong','Tembok {n}'],
+  vi: ['Mỗi gốc','Tự bốc','Mở','Còn {n}'],
+  th: ['ต่อราก','จั่วเอง','เปิด','เหลือ {n}']
+})) {
+  const d = messages[code];
+  [d.guideRoot, d.guideDraw, d.guideBreak, d.guideWall] = labels;
+  d.guideSides = labels[4] || '↓|→|↑|←';
+  d.guidePositions = labels[5] || d.guideSides;
+}
 </script>
 <script>
 /*
@@ -4886,6 +5210,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       undoStack: [],
       redoStack: []
     };
+
+    // Wait for the actual throw before exposing or dealing any tiles.
+    if (o.deferDeal) {
+      state.phase = state.turnPhase = 'opening';
+      state.throwId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+      return state;
+    }
 
     // Deal 13 tiles each, plus 14th to dealer (wall remaining = 55)
     // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
@@ -6980,6 +7311,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function startNewHand(opts) {
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) { showToast(t('waitHost')); return; }
+    stopThrow();
     cleanup({ keepTransport: true, keepToast: true });
     const o = { ...opts };
     const continuing = o.keepScores && state;
@@ -7010,7 +7343,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     const baseScores = o.keepScores && state ? state.scores.slice() : [0, 0, 0, 0];
     state = C.createNewHand({
       initialDealerSeat,
-      dice: rollDice(),
+      deferDeal: true,
       rules,
       dealerSeat: o.dealerSeat != null ? o.dealerSeat : 0,
       handNumber: o.handNumber != null ? o.handNumber : 1,
@@ -7021,17 +7354,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     });
 
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
-    if (playMode === 'local') {
-      const nextH = findNextLocalHumanActor();
-      if (nextH !== null) {
-        viewingSeat = nextH;
-        showPassCurtain(viewingSeat);
-      } else {
-        hidePassCurtain();
-      }
-    } else {
-      hidePassCurtain();
-    }
+    $('passCurtain').hidden = true;
+    if (playMode === 'local') viewingSeat = isHumanSeat(state.dealerSeat) ? state.dealerSeat : Math.max(0, seatTypes.indexOf('human'));
+    setMobileTab('table');
 
     savePrefs();
     renderModeBadge();
@@ -7192,7 +7517,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     const capTxt = rules.fanCap > 0 ? t('capTag', { n: rules.fanCap }) : t('capNone');
     const swapTxt = rules.swapThree ? t('swapTag') : t('noSwapTag');
     $('ruleTag').textContent = `108 · ${capTxt} · ${swapTxt} · ${rules.basePts}`;
-    $('wallMeta').textContent = `#${state.handNumber} · ${remWall}`;
+    $('wallMeta').textContent = t('guideWall', { n: remWall });
 
     const cb = $('cryptoBadge');
     if (cb) {
@@ -7605,7 +7930,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     $('trackerSummary').textContent = `${totalRem} / 108`;
 
     const waitsEl = $('waitsSummary');
-    if (waitsEl) {
+    if (waitsEl && state.phase === 'opening') {
+      waitsEl.textContent = waitingForStart ? t('waitHost') : t('rollDice') + ' · ' + seatDisplayName(rollerSeat());
+    } else if (waitsEl) {
       const pl = state.players[viewingSeat];
       if (pl.hasWon) {
         waitsEl.textContent = t('alreadyWonWait');
@@ -7870,7 +8197,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function scheduleAiIfNeeded() {
-    if (waitingForStart && activeTransport) return;
+    if (state?.phase === 'opening' || (waitingForStart && activeTransport)) return;
     clearAiTimer();
     if (!state || state.phase === 'ended') return;
     if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) return;
@@ -7970,7 +8297,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function renderAll() {
-    if (state) renderOpening();
+    if (state) { renderOpening(); renderThrow(); }
     renderTable();
     renderSidePanels();
   }
@@ -8039,7 +8366,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   function handleRedo() {
     if (!state || !state.redoStack.length) { showToast(t('redoEmpty')); return; }
     const next = C.redoState(state);
-    if (next) { controllerEpoch++; clearAiTimer(); state = next; state.controllerEpoch = controllerEpoch; selectedTileUid = null; swapDraft = []; renderAll(); }
+    if (next) {
+      controllerEpoch++;
+      clearAiTimer();
+      state = next;
+      state.controllerEpoch = controllerEpoch;
+      selectedTileUid = null;
+      swapDraft = [];
+      renderAll();
+      // Resume only at the live end of solo history. Earlier positions stay paused.
+      if (playMode === 'solo' && !state.redoStack.length && !state.puzzleId) scheduleAiIfNeeded();
+    }
   }
 
   function toggleEval() {
@@ -8169,6 +8506,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     announcedPoints = '';
     if (!P2P) { showToast(t('onlineOnly')); return; }
     cleanup({ keepToast: true });
+    stopThrow();
     playMode = 'p2p';
     p2pRole = opts.role || 'player';
     p2pRoomCode = P2P.normalizeRoomCode(opts.roomCode) || P2P.genRoomCode();
@@ -8250,7 +8588,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function makeSanitizedSnapshotForSeat(st, targetSeat) {
-    return C.sanitizeStateForPlayer(st, targetSeat);
+    const snapshot = C.sanitizeStateForPlayer(st, targetSeat);
+    if (st.phase === 'opening' && thrownDice()) snapshot.throwElapsed = performance.now() - throwStart;
+    return snapshot;
   }
 
   function makeSanitizedSnapshotForSpectator(st) {
@@ -8260,6 +8600,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   function handleP2PMessage(msg, fromPeer) {
     if (waitingForStart && activeTransport?.isHost) return;
     if (!msg || !msg.type) return;
+    if (msg.type === 'roll_dice') {
+      const peer = p2pPeers.get(fromPeer);
+      if (activeTransport?.isHost && state?.phase === 'opening' &&
+          peer?.role === 'player' && peer.seat === rollerSeat() && isHumanSeat(peer.seat) &&
+          msg.throwId === state.throwId) beginThrow();
+      return;
+    }
+    if (state?.phase === 'opening' && msg.type !== 'sync_state') return;
     if (msg.type === 'sync_state' && msg.state) {
       if (activeTransport?.isHost) return;
       if (activeTransport && activeTransport.isHost) return;
@@ -8270,7 +8618,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       const wasWaiting = waitingForStart;
       waitingForStart = Boolean(msg.waitingForStart);
       state = msg.state;
-      if (wasWaiting && !waitingForStart) $('modeDialog').close();
+      if (wasWaiting && !waitingForStart) { $('pointNotice').close(); $('modeDialog').close(); }
       if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
       if (msg.role === 'spectator' || msg.assignedSeat === -1) {
         p2pRole = 'spectator';
@@ -8283,6 +8631,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       syncVisualCuesFromState();
       renderModeBadge();
       showRoomPoints(state.rules);
+      if (state.phase === 'opening' && !waitingForStart) setMobileTab('table');
       renderAll();
       return;
     }
@@ -8401,6 +8750,156 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     return value[0] % n;
   }
 
+  // The host alone cuts the wall. The public animation contains no concealed tiles.
+  let autoRollTimer = null, throwTimer = null, throwKey = '', throwSkipped = false;
+  let throwStart = 0;
+  const isTableHost = () => playMode !== 'p2p' || activeTransport?.isHost;
+  const rollerSeat = () => state.dealerSeat;
+  const rollDuration = () => 4250;
+
+  function stopThrow() {
+    clearTimeout(autoRollTimer);
+    clearTimeout(throwTimer);
+    autoRollTimer = throwTimer = null;
+    throwKey = '';
+    throwSkipped = false;
+    $('throwStage').hidden = true;
+  }
+
+  function beginThrow() {
+    if (!isTableHost() || waitingForStart || state.phase !== 'opening' || state.opening) return;
+    const dice = rollDice();
+    state.opening = C.wallOpening(dice, state.wall.length, state.dealerSeat);
+    throwStart = performance.now();
+    syncAllP2PPeers();
+    renderAll();
+  }
+
+  function finishThrow() {
+    if (!isTableHost() || state.phase !== 'opening') return;
+    stopThrow();
+    const table = state;
+    if (!table.opening) return;
+    state = C.createNewHand({ ...table, dice: table.opening.dice });
+    state.controllerEpoch = table.controllerEpoch;
+    state.swapDirActual = table.swapDirActual;
+    state.swapOffset = table.swapOffset;
+    state.log[0].swapDir = table.swapDirActual;
+    if (playMode === 'local') {
+      viewingSeat = findNextLocalHumanActor() ?? viewingSeat;
+      if (isHumanSeat(viewingSeat)) showPassCurtain(viewingSeat);
+    }
+    afterStateChange();
+  }
+
+  function makeDice(values) {
+    const pips = ['', '5', '19', '159', '1379', '13579', '134679'];
+    return values.map(front => {
+      const top = [0,2,3,1,1,3,2][front];
+      const right = [0,3,1,2,5,6,4][front];
+      const faces = [front, 7 - front, top, 7 - top, right, 7 - right];
+      return '<div class="toss"><div class="cube">' + faces.map(n =>
+        '<span class="die-face d' + n + '">' + Array.from(pips[n], k =>
+          '<i style="grid-area:' + (1 + Math.floor((k - 1) / 3)) + '/' + (1 + (k - 1) % 3) + '"></i>').join('') +
+        '</span>').join('') + '</div></div>';
+    }).join('');
+  }
+
+  function throwSummary() {
+    return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat);
+  }
+
+  function thrownDice() {
+    return state.opening?.dice;
+  }
+
+  function paintThrow(ms) {
+    const o = state.opening, dice = thrownDice();
+    const roller = rollerSeat();
+    const total = dice ? dice.reduce((sum, n) => sum+n, 0) : 0;
+    const countEnd = 2150;
+    const counting = dice && ms >= 1000 && ms < countEnd;
+    const reveal = o && ms >= countEnd;
+    const packet = reveal ? Math.max(0, Math.min(17, Math.floor((ms - rollDuration() + 1190) / 65) + 1)) : 0;
+    const step = counting ? Math.min(total, 1 + Math.floor((ms - 1000) * total / (countEnd - 1000))) : 1;
+    const active = reveal ? (packet ? (state.dealerSeat + packet - 1) % 4 : o.side)
+      : (roller + step - 1) % 4;
+    for (let rel = 0; rel < 4; rel++) {
+      const seat = (viewingSeat + rel) % 4;
+      const chip = $('throwSeat' + rel);
+      chip.classList.toggle('lit', seat === active);
+      chip.classList.toggle('east', Boolean(reveal && seat === o.side));
+      const offset = (seat - state.dealerSeat + 4) % 4;
+      const taken = Math.min(12, 4 * Math.floor((packet + 3 - offset) / 4))
+        + Number(packet > 12 + offset) + Number(packet === 17 && !offset);
+      const name = (seat === state.dealerSeat ? t('dealerMark') + ' · ' : '') +
+        seatDisplayName(seat) + (taken ? ' ×' + taken : '');
+      if (chip.textContent !== name) chip.textContent = name;
+      const rack = $('throwRack' + rel);
+      if (rack.childElementCount !== taken) rack.innerHTML = '<i></i>'.repeat(taken);
+    }
+    const button = $('throwButton');
+    button.hidden = !dice ? !isLocalControlSeat(roller) : throwSkipped || ms >= rollDuration();
+    button.textContent = t(dice ? 'skipRoll' : 'rollDice');
+    $('throwTotal').textContent = dice && ms >= 1000 ?
+      dice.join(' + ') + ' = ' + total
+      : t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat);
+    $('throwStatus').textContent = packet ? t('dealTiles') : reveal
+      ? t('wallBreak').split('·')[0].trim() + ' · ' + openSeatName(o.side) + ' − ' + o.skip
+      : counting ? step + ' / ' + total
+      : seatDisplayName(roller) + ' · ' + (isHumanSeat(roller) ? t('human') : t('ai'));
+    const summary = reveal ? throwSummary() : !dice && button.hidden ? t('rollDice') + ' …' : '';
+    if ($('throwSummary').textContent !== summary) $('throwSummary').textContent = summary;
+    $('throwStage').classList.toggle('settled', throwSkipped);
+  }
+
+  function renderThrow() {
+    if (state.phase !== 'opening' || waitingForStart || (!isTableHost() && !announcedPoints)) {
+      if (throwKey) stopThrow();
+      return;
+    }
+    const dice = thrownDice();
+    const key = state.throwId + (dice ? '-roll' : '-ready');
+    if (key !== throwKey) {
+      stopThrow();
+      throwKey = key;
+      $('throwStage').hidden = false;
+      $('throwDice').classList.toggle('rolling', Boolean(dice));
+      $('throwDice').innerHTML = makeDice(dice || [1, 4]);
+      if (dice && !isTableHost()) {
+        const elapsed = Math.min(rollDuration(), Math.max(0, state.throwElapsed || 0));
+        throwStart = performance.now() - elapsed;
+        for (const animation of $('throwDice').getAnimations({ subtree: true })) animation.currentTime = elapsed;
+      }
+    }
+    clearTimeout(autoRollTimer);
+    clearTimeout(throwTimer);
+    if (!dice) {
+      paintThrow(0);
+      if (isTableHost() && !isHumanSeat(rollerSeat())) autoRollTimer = setTimeout(beginThrow, 350);
+      return;
+    }
+    function tick() {
+      if (key !== throwKey) return;
+      const ms = performance.now() - throwStart;
+      if (ms >= rollDuration() && isTableHost()) { finishThrow(); return; }
+      if (!throwSkipped) paintThrow(ms);
+      if (ms < rollDuration()) throwTimer = setTimeout(tick, 30);
+    }
+    tick();
+  }
+
+  function handleThrowClick() {
+    if (state.phase !== 'opening' || waitingForStart) return;
+    if (thrownDice()) {
+      if (isTableHost() && !p2pPeers.size) finishThrow();
+      else { throwSkipped = true; paintThrow(rollDuration()); }
+    } else if (isLocalControlSeat(rollerSeat())) {
+      if (isTableHost()) beginThrow();
+      else activeTransport.sendTo(activeTransport.hostPeerId, { type: 'roll_dice', throwId: state.throwId });
+    }
+  }
+
   function rollDice() {
     return Array.from({ length: 2 }, () => drawIndex(6) + 1);
   }
@@ -8429,17 +8928,70 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function openingText(compact = false) {
     const o = state?.opening;
+    if (state?.phase === 'opening') return '';
     if (!o || !Array.isArray(o.dice)) return '';
-    const roll = o.dice.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join('');
-    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
-    if (compact) return roll + ' · ' + first;
     const total = o.dice.reduce((sum, n) => sum + n, 0);
+    const first = openSeatName(o.firstSeat) + ' #' + o.firstStack;
+    if (compact) {
+      const value = total;
+      if (getActiveLang() === 'zh-TW') return value + '點 · ' + openSeatName(o.firstSeat) + '第' + o.firstStack + '墩';
+      if (getActiveLang() === 'zh-CN') return value + '点 · ' + openSeatName(o.firstSeat) + '第' + o.firstStack + '墩';
+      return value + ' · ' + first;
+    }
     return t('pointDealer') + ' · ' + seatDisplayName(state.dealerSeat) + '\n' +
-      roll + '  ' + o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
+      o.dice.join('+') + ' = ' + total + '\n' + t('wallBreak') + ' · ' + openSeatName(o.side) + ' − ' + o.skip +
       '\n' + t('firstStack') + ' · ' + first;
   }
 
+  function renderWindGuide() {
+    const guide = $('windGuide');
+    guide.hidden = state.phase === 'opening';
+    if (guide.hidden) return;
+    const zh = getActiveLang().startsWith('zh');
+    const spectator = playMode === 'p2p' && p2pRole === 'spectator';
+    const side = state.opening?.side;
+    const rel = Number.isInteger(side) ? (side - viewingSeat + 4) % 4 : null;
+    const pos = t(spectator ? 'guidePositions' : 'guideSides').split('|')[rel];
+    const title = zh ? '第' + state.handNumber + '手' : '#' + state.handNumber;
+    const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
+    $('guideRound').textContent = title;
+    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
+    $('guideSide').textContent = wall;
+
+    const bonuses = $('guideBonuses');
+    const cap = state.rules.fanCap ? t('capTag', { n: state.rules.fanCap }) : t('capNone');
+    $('guideCap').textContent = cap;
+    const fan = zh ? '番' : 'F';
+    const bonus = state.rules.zimoBonus;
+    const draw = bonus === 'fan' ? '+1' + fan : bonus === 'base' ? (zh ? '+1底' : t('zimoBase')) : '+0';
+    const labels = [[t('guideRoot'), '+1' + fan], [t('guideDraw'), draw]];
+    const key = JSON.stringify(labels);
+    if (bonuses.dataset.key !== key) {
+      bonuses.dataset.key = key;
+      bonuses.replaceChildren();
+      for (const [name, amount] of labels) {
+        const group = document.createElement('span');
+        group.className = 'wind-bonus';
+        const caption = document.createElement('span');
+        caption.textContent = name;
+        const value = document.createElement('strong');
+        value.dir = 'ltr';
+        value.textContent = amount;
+        group.append(caption, value);
+        bonuses.append(group);
+      }
+    }
+    const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
+    const info = labels.map(pair => pair.join(' ')).join(' · ');
+    guide.title = title + ' · ' + breakInfo + '\n' + cap + ' · ' + info;
+    if (zh) guide.title += getActiveLang() === 'zh-TW'
+      ? '\n四張同牌算一根，龍七對已包含第一根。'
+      : '\n四张同牌算一根，龙七对已包含第一根。';
+    guide.setAttribute('aria-label', guide.title);
+  }
+
   function renderOpening() {
+    renderWindGuide();
     const el = $('openingInfo');
     const text = openingText(true);
     el.hidden = !text;
@@ -8451,7 +9003,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function bindOpening() {
+    $('throwButton').addEventListener('click', handleThrowClick);
     $('openingInfo').addEventListener('click', () => showPointDetails(state.rules));
+    $('windGuide').addEventListener('click', () => showPointDetails(state.rules));
     $('roomBegin').addEventListener('click', () => {
       if (!activeTransport?.isHost || !waitingForStart) return;
       waitingForStart = false;
@@ -8461,7 +9015,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       scheduleAiIfNeeded();
     });
     for (const id of ['disconnectBtn', 'leaveToAiBtn']) {
-      $(id)?.addEventListener('click', () => prepareSeats(false));
+      $(id)?.addEventListener('click', () => {
+        prepareSeats(false);
+        if (state?.phase !== 'opening') return;
+        const pending = state;
+        stopThrow();
+        // A guest has no private wall. Start a fresh solo hand after the room closes.
+        queueMicrotask(() => {
+          if (state !== pending || playMode !== 'solo' || activeTransport) return;
+          p2pSeat = viewingSeat = 0;
+          p2pRole = 'player';
+          seatTypes = ['human', 'ai', 'ai', 'ai'];
+          startNewHand({ rules: prefs.rules });
+        });
+      });
     }
   }
 
@@ -8503,7 +9070,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function showPointDetails(rules) {
-    $('pointTerms').textContent = (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
+    const guide = $('windGuide');
+    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
     }).join(' · ') + '\n' + t('pointExample') + ' · ' + pointExample(rules) + '\n\n' + pointGuide(rules);
@@ -8709,11 +9278,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     });
 
     $('ioBtn').addEventListener('click', () => {
-      $('ioTextarea').value = state ? C.exportRecordText(state) : '';
+      $('ioTextarea').value = state && state.phase !== 'opening' ? C.exportRecordText(state) : '';
       $('ioStatus').textContent = ''; $('ioDialog').showModal();
     });
     $('ioCopyBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('ioTextarea').value); showToast(t('copied')); }
+      try { await copyWithFallback($('ioTextarea').value); showToast(t('copied')); }
       catch { $('ioTextarea').select(); }
     });
     $('ioDownloadBtn').addEventListener('click', () => {
@@ -8734,12 +9303,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
     $('puzzleBtn').addEventListener('click', openPuzzleDialog);
     $('shareCopyLinkBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('shareUrlInput').value); showToast(t('copied')); }
+      try { await copyWithFallback($('shareUrlInput').value); showToast(t('copied')); }
       catch { $('shareUrlInput').select(); }
     });
     $('shareCopyRecordBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(C.exportRecordText(state)); showToast(t('copied')); }
-      catch { showToast(t('ioError')); }
+      try { await copyWithFallback(C.exportRecordText(state)); showToast(t('copied')); }
+      catch { showToast(t('copyFailed')); }
     });
     $('shareNativeBtn').addEventListener('click', async () => {
       try { if (navigator.share) await navigator.share({ title: t('appTitle'), url: $('shareUrlInput').value }); } catch { /* cancel */ }
@@ -8838,6 +9407,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       winCount: state?.winCount || 0,
       room: p2pRoomCode,
       dealerSeat: state?.dealerSeat,
+      opening: state?.opening ? { ...state.opening, dice: state.opening.dice.slice() } : null,
+      roller: state?.phase === 'opening' ? rollerSeat() : null,
       p2pSeat,
       p2pRole,
       seatTypes: seatTypes.slice(),
@@ -8887,6 +9458,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Clipboard access can be unavailable even on a secure origin.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.readOnly = true;
+  field.value = text;
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+  (active?.closest('dialog[open]') || document.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}
 </script>
 </body>
 </html>

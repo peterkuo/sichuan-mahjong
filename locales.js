@@ -252,7 +252,7 @@ const messages = {
     "pz7Desc": "Drop 5s to aim for 2-Fan All Terminals (1/9 in every group).",
     "pz8Title": "8. Avoid Flower Pig",
     "pz8Desc": "Clear your last Dots void tile (8p) immediately to avoid the max-fan penalty.",
-    "helpPlay": "**How to play:** Tap a tile once to raise it and highlight matching discards, then tap again (or press **Discard**) to play. In **Swap-Three**, pick 3 tiles of the same suit. In **Dingque**, choose 1 void suit before playing.",
+    "helpPlay": "**How to play:** Tap a tile once to raise it and highlight matching discards, then tap again (or press **Discard**) to play. In **Swap-Three**, pick 3 tiles of the same suit. In **Dingque**, choose 1 void suit before playing. You may keep void tiles, but cannot win, pong or kong until cleared and risk a penalty at a draw. Advice prioritizes clearing them.",
     "helpRules": "**Bloody Battle rules:** 108 pure suited tiles (no honors or flowers), **no Chi** (only Win / Pong / Kong). When someone wins they settle immediately and exit; play continues until **3 players win** or the **wall empties**. Kongs pay **Wind & Rain** instantly (direct 2×, add 1×/active, concealed 2×/active). On draw, **Flower Pigs** pay max-cap fan and **non-tenpai** pay tenpai max wait.",
     "helpUndo": "**Undo rule:** Against AI, **↶ Undo / ↷ Forward** is instant. Against humans, undo requires opponent consent.",
     "helpEval": "**Evaluation (◎):** Shows Swap-Three, Dingque, shanten, effective draws (ukeire), and **void-aware defense risk** strictly from public info and your own hand.",
@@ -541,7 +541,7 @@ const messages = {
     "pz7Desc": "打掉 5 條朝 2 番帶么九衝刺。",
     "pz8Title": "8. 避免流局花豬",
     "pz8Desc": "立即打掉最後一張定缺筒子（8 筒）免賠最大番。",
-    "helpPlay": "**基本操作：** 點一次手牌浮起並高亮牌河相同牌，再點一次或按「**打出**」出牌。開局若有**換三張**，請選同花色 3 張；**定缺**階段必選一門缺門花色。",
+    "helpPlay": "**基本操作：** 點一次手牌浮起並高亮牌河相同牌，再點一次或按「**打出**」出牌。開局若有**換三張**，請選同花色 3 張；**定缺**階段必選一門缺門花色。 可暫留缺門牌，但不能胡、碰或槓，流局有花豬風險。評估優先建議打缺。",
     "helpRules": "**血戰到底規則：** 108 張純花色（無字無花）、**不可吃牌**（只能碰／槓／胡）。一家胡牌立即結算鎖定退場，剩餘玩家繼續摸打直到**三家胡牌**或**牌牆摸完**。槓牌即時結算**刮風下雨**，流局執行**退稅、查花豬與查大叫**。",
     "helpUndo": "**悔棋規則：** 對 AI 可隨時無條件「**↶ 悔棋 │ ↷ 前進**」；真人對戰則須對方同意。",
     "helpEval": "**即時評估（◎）：** 嚴格僅依公開資訊與自身手牌，計算換三張、定缺推薦、向聽數、進張枚數與**對手定缺安張風險**。",
@@ -830,7 +830,7 @@ const messages = {
     "pz7Desc": "打掉 5 条朝 2 番带么九冲刺。",
     "pz8Title": "8. 避免流局花猪",
     "pz8Desc": "立即打掉最后一张定缺筒子（8 筒）免赔最大番。",
-    "helpPlay": "**基本操作：** 点一次手牌浮起并高亮牌河相同牌，再点一次或按“**打出**”出牌。开局若有**换三张**，请选同花色 3 张；**定缺**阶段必选一门缺门花色。",
+    "helpPlay": "**基本操作：** 点一次手牌浮起并高亮牌河相同牌，再点一次或按“**打出**”出牌。开局若有**换三张**，请选同花色 3 张；**定缺**阶段必选一门缺门花色。 可暂留缺门牌，但不能胡、碰或杠，流局有花猪风险。评估优先建议打缺。",
     "helpRules": "**血战到底规则：** 108 张纯花色（无字无花）、**不可吃牌**（只能碰／杠／胡）。一家胡牌立即结算锁定退场，剩余玩家继续摸打直到**三家胡牌**或**牌墙摸完**。杠牌即时结算**刮风下雨**，流局执行**退税、查花猪与查大叫**。",
     "helpUndo": "**悔棋规则：** 对 AI 可随时无条件“**↶ 悔棋 │ ↷ 前进**”；真人对战则须对方同意。",
     "helpEval": "**实时评估（◎）：** 严格仅依公开信息与自身手牌，计算换三张、定缺推荐、向听数、进张枚数与**对手定缺安张风险**。",
@@ -983,3 +983,78 @@ function detectLanguage(languages, fallback) {
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { messages, detectLanguage };
+
+for (const [code, labels] of Object.entries({
+  "en": {"copyFailed":"Copy failed","pointDealer":"Dealer"},
+  "zh-TW": {"copyFailed":"複製失敗","pointDealer":"莊家"},
+  "zh-CN": {"copyFailed":"复制失败","pointDealer":"庄家"},
+  "ja": {"copyFailed":"コピーできませんでした","pointDealer":"親"},
+  "ko": {"copyFailed":"복사 실패","pointDealer":"친"},
+  "es": {"copyFailed":"No se pudo copiar","pointDealer":"Repartidor"},
+  "pt": {"copyFailed":"Falha ao copiar","pointDealer":"Distribuidor"},
+  "fr": {"copyFailed":"Échec de la copie","pointDealer":"Donneur"},
+  "de": {"copyFailed":"Kopieren fehlgeschlagen","pointDealer":"Geber"},
+  "it": {"copyFailed":"Copia non riuscita","pointDealer":"Mazziere"},
+  "ru": {"copyFailed":"Не удалось скопировать","pointDealer":"Сдающий"},
+  "tr": {"copyFailed":"Kopyalama başarısız","pointDealer":"Dağıtıcı"},
+  "ar": {"copyFailed":"تعذّر النسخ","pointDealer":"الموزّع"},
+  "hi": {"copyFailed":"कॉपी नहीं हुआ","pointDealer":"डीलर"},
+  "bn": {"copyFailed":"কপি করা যায়নি","pointDealer":"ডিলার"},
+  "id": {"copyFailed":"Gagal menyalin","pointDealer":"Pembagi"},
+  "vi": {"copyFailed":"Không thể sao chép","pointDealer":"Người chia bài"},
+  "th": {"copyFailed":"คัดลอกไม่สำเร็จ","pointDealer":"เจ้ามือ"}
+})) {
+  if (messages[code]) Object.assign(messages[code], labels);
+}
+
+// Public wall-opening sequence.
+for (const [code, labels] of Object.entries({
+  "en": ["Roll dice","Skip","Dealing","Seat wind"],
+  "zh-TW": ["擲骰子","跳過動畫","發牌中","門風"],
+  "zh-CN": ["掷骰子","跳过动画","发牌中","门风"],
+  "ja": ["サイコロを振る","スキップ","配牌中","自風"],
+  "ko": ["주사위 굴리기","건너뛰기","배패 중","자풍"],
+  "es": ["Tirar dados","Omitir","Repartiendo","Viento propio"],
+  "pt": ["Lançar dados","Pular","Distribuindo","Vento pessoal"],
+  "fr": ["Lancer les dés","Passer","Distribution","Vent du siège"],
+  "de": ["Würfeln","Überspringen","Austeilen","Sitzwind"],
+  "it": ["Lancia i dadi","Salta","Distribuzione","Vento di posto"],
+  "ru": ["Бросить кубики","Пропустить","Раздача","Свой ветер"],
+  "tr": ["Zar at","Atla","Dağıtılıyor","Koltuk rüzgârı"],
+  "ar": ["رمِ النرد","تخطّ","توزيع","ريح المقعد"],
+  "hi": ["पासे फेंकें","छोड़ें","बाँटना","सीट की हवा"],
+  "bn": ["পাশা ফেলুন","এড়িয়ে যান","বণ্টন","আসনের বাতাস"],
+  "id": ["Lempar dadu","Lewati","Membagikan","Angin kursi"],
+  "vi": ["Gieo xúc xắc","Bỏ qua","Chia bài","Gió nhà"],
+  "th": ["ทอยลูกเต๋า","ข้าม","แจกไพ่","ลมประจำที่"]
+})) {
+  const d = messages[code];
+  [d.rollDice, d.skipRoll, d.dealTiles, d.ownWindLabel] = labels;
+}
+
+// Compact labels for the always-visible table guide.
+for (const [code, labels] of Object.entries({
+  'zh-TW': ['每根','自摸','開門','剩 {n} 張','自己|右家|對家|左家','下方|右方|上方|左方'],
+  'zh-CN': ['每根','自摸','开门','剩 {n} 张','自己|右家|对家|左家','下方|右方|上方|左方'],
+  en: ['Per root','Self-draw','Break','Wall {n}'],
+  ja: ['根ごと','ツモ','開門','残り{n}枚'],
+  ko: ['뿌리당','쯔모','개문','남은 패 {n}'],
+  es: ['Por raíz','Robo','Corte','Muro {n}'],
+  pt: ['Por raiz','Compra','Corte','Muro {n}'],
+  fr: ['Racine','Pioche','Brèche','Mur {n}'],
+  de: ['Wurzel','Zug','Schnitt','Mauer {n}'],
+  it: ['Radice','Pesca','Taglio','Muro {n}'],
+  ru: ['Корень','Сам взял','Разрыв','Стена {n}'],
+  tr: ['Kök','Çekiş','Kesim','Duvar {n}'],
+  ar: ['لكل جذر','سحب ذاتي','الفتح','الجدار {n}'],
+  hi: ['प्रति जड़','खुद खींचा','कट','दीवार {n}'],
+  bn: ['প্রতি মূল','নিজে টানা','কাট','দেয়াল {n}'],
+  id: ['Per akar','Tarik','Potong','Tembok {n}'],
+  vi: ['Mỗi gốc','Tự bốc','Mở','Còn {n}'],
+  th: ['ต่อราก','จั่วเอง','เปิด','เหลือ {n}']
+})) {
+  const d = messages[code];
+  [d.guideRoot, d.guideDraw, d.guideBreak, d.guideWall] = labels;
+  d.guideSides = labels[4] || '↓|→|↑|←';
+  d.guidePositions = labels[5] || d.guideSides;
+}

@@ -47,3 +47,9 @@ assert.equal(table.players[3].hand.length, 13);
 const savedTable = C.importRecordText(C.exportRecordText(table));
 assert.deepEqual((savedTable.state ?? savedTable).opening, opening);
 assert.deepEqual((savedTable.state ?? savedTable).wall, table.wall);
+
+const pending = C.createNewHand({ wall, deferDeal: true, dealerSeat: 2, initialDealerSeat: 2 });
+assert.equal(pending.phase, 'opening');
+assert.ok(pending.throwId);
+assert.ok(pending.players.every(player => player.hand.length === 0));
+assert.deepEqual(pending.wall, wall);
