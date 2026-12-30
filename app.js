@@ -715,6 +715,9 @@
       const dealEl = $('seat' + rel + 'Dealer');
       const voidEl = $('seat' + rel + 'Void');
       const wonEl = $('seat' + rel + 'Won');
+      const marker = $('seat' + rel + 'Break');
+      marker.hidden = state.phase === 'opening' || state.opening?.side !== seat;
+      marker.textContent = marker.hidden ? '' : t('guideBreak');
       const scEl = $('seat' + rel + 'Score');
 
       if (nameEl) nameEl.textContent = seatDisplayName(seat);
@@ -799,6 +802,37 @@
     renderActionsAndClaims();
     renderVisualOverlays();
     renderRoundResult();
+    if (!riverFrame) riverFrame = requestAnimationFrame(() => {
+      riverFrame = 0;
+      fitRivers();
+    });
+  }
+
+  // One scale for all four rivers. Top and bottom span the full width,
+  // while the two side stacks share their row with the compass.
+  let riverFrame = 0;
+  function fitRivers() {
+    const arena = document.querySelector('.center-arena');
+    if (!arena.clientHeight) return;
+    const hubHeight = arena.querySelector('.compass-hub').getBoundingClientRect().height;
+    const full = $('river0').getBoundingClientRect().width;
+    const side = Math.min($('river1').getBoundingClientRect().width, $('river3').getBoundingClientRect().width);
+    const box = getComputedStyle(arena);
+    const height = arena.clientHeight - 2 * (parseFloat(box.paddingTop) + parseFloat(box.rowGap)) - 1;
+    const gap = parseFloat(getComputedStyle($('river0')).columnGap);
+    const counts = [0, 1, 2, 3].map(i => $('river' + i).childElementCount);
+    const cap = innerWidth < 960 ? 26 : Math.min(42, Math.max(33, innerWidth * .0285));
+    let width = Math.floor(Math.min(cap, side));
+    function stack(n, space) {
+      const columns = Math.max(1, Math.floor((space + gap) / (width + gap)));
+      const rows = Math.ceil(n / columns);
+      return rows * (width * 4 / 3 + gap) - (rows ? gap : 0);
+    }
+    for (; width > 1; width--) {
+      const middle = Math.max(hubHeight, stack(Math.max(counts[1], counts[3]), side));
+      if (stack(counts[0], full) + middle + stack(counts[2], full) <= height) break;
+    }
+    arena.style.setProperty('--river-size', width + 'px');
   }
 
   function renderSetupBars() {
@@ -971,7 +1005,6 @@
     const canActSelf = Boolean(state && state.phase === 'playing' && state.turnPhase === 'discard' &&
       state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat) && !me.hasWon);
 
-    $('discardBtn').disabled = !canActSelf || selectedTileUid === null;
     $('clearSelBtn').disabled = selectedTileUid === null && swapDraft.length === 0;
 
     const selfActs = canActSelf ? C.getSelfActions(state, viewingSeat) : [];
@@ -2106,40 +2139,19 @@
     const pos = t(spectator ? 'guidePositions' : 'guideSides').split('|')[rel];
     const title = zh ? '第' + state.handNumber + '手' : '#' + state.handNumber;
     const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
-    $('guideRound').textContent = title;
-    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
-    $('guideSide').textContent = wall;
-
-    const bonuses = $('guideBonuses');
+    guide.textContent = title;
     const cap = state.rules.fanCap ? t('capTag', { n: state.rules.fanCap }) : t('capNone');
-    $('guideCap').textContent = cap;
     const fan = zh ? '番' : 'F';
     const bonus = state.rules.zimoBonus;
     const draw = bonus === 'fan' ? '+1' + fan : bonus === 'base' ? (zh ? '+1底' : t('zimoBase')) : '+0';
     const labels = [[t('guideRoot'), '+1' + fan], [t('guideDraw'), draw]];
-    const key = JSON.stringify(labels);
-    if (bonuses.dataset.key !== key) {
-      bonuses.dataset.key = key;
-      bonuses.replaceChildren();
-      for (const [name, amount] of labels) {
-        const group = document.createElement('span');
-        group.className = 'wind-bonus';
-        const caption = document.createElement('span');
-        caption.textContent = name;
-        const value = document.createElement('strong');
-        value.dir = 'ltr';
-        value.textContent = amount;
-        group.append(caption, value);
-        bonuses.append(group);
-      }
-    }
     const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
     const info = labels.map(pair => pair.join(' ')).join(' · ');
-    guide.title = title + ' · ' + breakInfo + '\n' + cap + ' · ' + info;
-    if (zh) guide.title += getActiveLang() === 'zh-TW'
+    guide.dataset.details = title + ' · ' + breakInfo + '\n' + cap + ' · ' + info;
+    if (zh) guide.dataset.details += getActiveLang() === 'zh-TW'
       ? '\n四張同牌算一根，龍七對已包含第一根。'
       : '\n四张同牌算一根，龙七对已包含第一根。';
-    guide.setAttribute('aria-label', guide.title);
+    guide.setAttribute('aria-label', guide.dataset.details);
   }
 
   function renderOpening() {
@@ -2188,6 +2200,9 @@
 
   function bindTablePoints() {
     bindOpening();
+    const riverObserver = new ResizeObserver(fitRivers);
+    riverObserver.observe(document.querySelector('.center-arena'));
+    riverObserver.observe(document.querySelector('.compass-hub'));
     $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
     const changed = () => {
       updatePointPreview();
@@ -2223,7 +2238,7 @@
 
   function showPointDetails(rules) {
     const guide = $('windGuide');
-    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    const summary = guide.hidden ? '' : guide.dataset.details + '\n\n';
     $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
@@ -2287,10 +2302,6 @@
       });
     }
 
-    $('discardBtn').addEventListener('click', () => {
-      if (selectedTileUid === null) { showToast(t('selectFirst')); return; }
-      performHumanDiscard(selectedTileUid);
-    });
     $('zimoBtn').addEventListener('click', () => {
       if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
       if (isP2PGuest()) {
@@ -2449,6 +2460,9 @@
       try {
         const loaded = C.importRecordText($('ioTextarea').value);
         controllerEpoch++; clearAiTimer(); state = loaded; state.controllerEpoch = controllerEpoch; selectedTileUid = null; swapDraft = [];
+        // Never carry the previous discard overlay into an imported position.
+        lastVisualRoundKey = '';
+        syncVisualCuesFromState();
         $('ioStatus').textContent = t('ioLoaded'); renderAll(); $('ioDialog').close();
       } catch (err) { $('ioStatus').textContent = t('ioError') + ' ' + err.message; }
     });

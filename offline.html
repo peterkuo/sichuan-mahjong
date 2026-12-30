@@ -500,15 +500,14 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
   gap: 2px;
   align-content: center;
   justify-content: center;
-  min-height: 28px;
-  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
 }
-.river-top, .river-bottom { min-height: 30px; }
-.river-left, .river-right { align-content: center; max-height: 160px; }
+.river-top, .river-bottom { flex: none; }
 .river-tile {
   position: relative;
-  width: 24px;
-  height: 32px;
+  width: var(--river-size, 24px);
+  aspect-ratio: 3 / 4;
   flex: 0 0 auto;
   transition: transform 0.12s, outline 0.12s;
 }
@@ -1274,8 +1273,6 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .mj-mini-back { width: 16px; height: 22px; }
   .seat-backs.vertical { max-width: 152px; }
   .mj-tile-sm { width: clamp(28px, 2.4vw, 36px); height: auto; aspect-ratio: 3 / 4; }
-  .river-tile { width: clamp(33px, 2.85vw, 42px); height: auto; aspect-ratio: 3 / 4; }
-  .river-left, .river-right { max-height: 260px; overflow-y: auto; }
   .compass-hub { min-width: 96px; max-width: 130px; padding: 7px 9px; }
   .discard-pop-tile { width: 64px; height: 86px; }
   .callout-meld .meld-tile { width: 42px; height: 56px; }
@@ -1323,11 +1320,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .seat-role { display: none; }
   .table-mid { grid-template-columns: 74px minmax(0, 1fr) 74px; gap: 3px; }
   .seat-backs.vertical { display: none; }
-  .seat-back-count { display: inline-flex; }
+  .seat-side .seat-back-count { display: inline-flex; }
   .mj-mini-back { width: 10px; height: 14px; }
   .mj-tile-sm { width: 24px; height: 32px; }
-  .river-tile { width: 26px; height: 35px; }
-  .river-left, .river-right { max-height: 175px; overflow-y: auto; }
   .compass-hub { min-width: 56px; max-width: 76px; padding: 3px 4px; }
   .compass-wind { font-size: 0.86rem; }
   .compass-wall { font-size: 0.64rem; }
@@ -1551,113 +1546,57 @@ button.rule-tag::after { content: " ⓘ"; }
   .table-felt:has(.throw-stage:not([hidden])) .self-zone .hand-actions > :not(.mob-only) { display:none; }
 }
 
-/* Keep the round, break and scoring winds visible from each player's seat. */
+/* The round shares the status strip. The wall break follows the seat. */
 .wind-guide {
-  --guide-gold: #ffdb88;
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: clamp(12px, 2vw, 32px);
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 16px;
-  color: var(--felt-ink);
-  background: var(--felt-chip);
-  border: 1px solid var(--felt-border);
-  border-radius: 9px;
+  background: none;
+  border: 0;
+  padding: 0 3px;
+  font-size: 1.17rem;
+  font-weight: 800;
+  color: #ffdf91;
   cursor: pointer;
   white-space: nowrap;
-  font-size: .98rem;
-  line-height: 1.15;
 }
-html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
-.wind-guide:is(:hover, :focus-visible) { border-color: var(--guide-gold); }
-#guideRound { font-size: 1.38rem; font-weight: 800; color: var(--guide-gold); }
-.guide-break, .guide-bonuses { display: flex; align-items: center; }
-.guide-break { gap: .38em; font-weight: 700; }
-#guideArrow { color: var(--guide-gold); font: bold 1.5em/1 system-ui, sans-serif; }
-.guide-condition { margin-inline-start: auto; font-size: .83rem; color: var(--felt-muted); }
-.guide-bonuses { gap: 20px; }
-.wind-bonus {
-  display: grid;
-  align-items: center;
-  grid-template-columns: auto auto;
-  text-align: start;
-  column-gap: 7px;
-}
-.wind-bonus b {
-  display: grid;
-  place-items: center;
-  grid-row: 1 / 3;
-  width: 30px;
-  height: 36px;
-  font-size: 1.26rem;
-  color: #183d34;
-  background: #fffaf0;
+html[data-felt="linen"] .wind-guide { color: #794700; }
+.seat-break {
+  padding: 1px 5px;
+  font-weight: 800;
   border-radius: 5px;
-  box-shadow: 0 2px 0 #b8ac90;
+  background: #ffdf91;
+  color: #39301a;
+  white-space: nowrap;
+  font-size: .72rem;
 }
-.wind-bonus span { color: var(--felt-muted); font-size: .78rem; font-weight: 600; }
-.wind-bonus strong { color: var(--guide-gold); font-size: 1.05rem; font-weight: 800; }
-@media (max-width: 1120px) {
-  .guide-condition { display: none; }
-  .guide-bonuses { margin-inline-start: auto; }
+.seat-side .seat-chip { flex-wrap: wrap; justify-content: center; }
+.seat-side .seat-break { order: 1; }
+.hand-actions:not(:has(button:not([hidden]))) { display: none; }
+@media (max-width: 959px) {
+  .wind-guide { font-size: 1rem; }
+  .seat-chip { row-gap: 2px; }
+  .seat-side .seat-chip { border-radius: 10px; padding-inline: 3px; }
+  .seat-side .seat-break { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .center-arena { padding: 3px; gap: 2px; }
+  .river-mid-row { gap: 2px; }
+  .river { gap: 1px; }
 }
-@media (max-width: 600px) {
-  .wind-guide { min-height: 46px; padding: 4px 8px; gap: 10px; font-size: .88rem; }
-  #guideRound { font-size: 1.08rem; }
-  .guide-break { gap: 2px; }
-  .guide-bonuses { gap: 12px; }
-  .wind-bonus { column-gap: 4px; }
-  .wind-bonus b { width: 25px; height: 31px; font-size: 1.1rem; }
-  .wind-bonus span { font-size: .73rem; }
-  .wind-bonus strong { font-size: .92rem; }
-}
-@media (max-width: 374px) {
-  .wind-guide { padding-inline: 5px; gap: 6px; font-size: .79rem; }
-  #guideRound { font-size: .96rem; }
-  .guide-bonuses { gap: 7px; }
-  .wind-bonus b { width: 22px; height: 29px; font-size: 1rem; }
-  .wind-bonus strong { font-size: .81rem; }
+@media (max-width: 540px), (max-width: 959px) and (max-height: 550px) {
+  #openingInfo { display: none; }
 }
 
-.guide-bonuses .wind-bonus { grid-template-columns: auto; text-align: center; }
-.guide-bonuses .wind-bonus + .wind-bonus { border-inline-start: 1px solid var(--felt-border); padding-inline-start: 14px; }
-@media (max-width: 600px) {
-  .guide-bonuses .wind-bonus + .wind-bonus { padding-inline-start: 8px; }
-}
-
-/* Short landscape windows need room for both the guide and the action row. */
-@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
-  .table-felt { gap: 2px; }
-  .wind-guide { min-height: 39px; padding: 3px 10px; }
-  #guideRound { font-size: 1rem; }
-  .wind-bonus b { width: 24px; height: 29px; font-size: 1rem; }
-  .wind-bonus span { font-size: .68rem; }
-  .wind-bonus strong { font-size: .86rem; }
-  .self-zone { gap: 2px; }
-  .player-hand { flex-direction: row; align-items: flex-end; min-height: 0; gap: 2px; padding: 6px 0 1px; }
-  .player-hand .hand-row { display: contents; }
-  .player-hand .tile-btn { height: auto; width: 37px; flex: 0 1 37px; aspect-ratio: 3 / 4; }
-  .tile-preview-strip:empty { display: none; }
-  .seat-top { flex-direction: row; justify-content: center; align-items: center; }
-  .seat-top .seat-backs { display: none; }
-  .mj-tile-sm { width: 19px; height: 25px; }
-  .mobile-quick-bar .mq-btn, .hand-actions .act-btn { min-height: 34px; }
-}
-@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
-  .table-felt:has(.setup-bar:not([hidden])) .river { min-height: 0; }
-  .table-felt:has(.setup-bar:not([hidden])) .compass-hub {
-    flex-direction: row;
-    gap: 8px;
-    max-width: 300px;
+/* Keep the hand at the bottom without reserving a row for a discard button. */
+@media (min-width: 960px) {
+  .self-zone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
-  .table-felt:has(.setup-bar:not([hidden])) .compass-wind { display: none; }
+  .hand-actions { grid-area: 1 / 2; }
+  .tile-preview-strip, .player-hand { grid-column: 1 / -1; }
 }
 
 /* Keep long rivers in their own grid row, away from claim hit targets. */
 .table-mid, .river-mid-row { grid-template-rows: minmax(0, 1fr); }
-.river-left, .river-right { max-height: 100%; overflow-y: auto; }
 .table-felt:has(.claim-bar:not([hidden])) .table-mid { overflow: clip; }
 .claim-bar {
   position: relative;
@@ -1670,27 +1609,56 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
   .table-felt:has(.claim-bar:not([hidden])) :is(.tile-preview-strip, .hand-actions) { display: none; }
 }
 @media (max-width: 959px) and (max-height: 700px) {
-  .table-felt:has(.claim-bar:not([hidden])) .seat-top .seat-backs { display: none; }
-  .table-felt:has(.claim-bar:not([hidden])) .seat-top { flex-direction: row; justify-content: center; }
+  .table-felt:has(.claim-bar:not([hidden])) .mobile-quick-bar { display: none; }
+  .seat-top { flex-direction: row; justify-content: center; }
+  .seat-top .seat-backs { display: none; }
+  #seat2BackCount { display: inline-flex; flex-shrink: 0; }
+  .seat-top .seat-chip { flex-shrink: 0; }
+  .seat-top .seat-extras { min-width: 0; }
+  .seat-top .mj-tile-sm { width: 18px; height: 24px; }
+  .table-mid { grid-template-columns: 60px minmax(0, 1fr) 60px; }
+  .seat-side .mj-tile-sm { width: 16px; height: 21px; }
+  .seat-side .seat-name { max-width: 100%; }
+  .seat-side .seat-chip { gap: 2px; }
+  .compass-hub { min-width: 42px; max-width: 50px; padding: 3px 2px; }
+  .compass-wind { font-size: .74rem; }
+  .tile-preview-strip:empty { display: none; }
   .table-felt:has(.claim-bar:not([hidden])) .seat-extras { min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
   .table-felt:has(.claim-bar:not([hidden])) .seat-extras > div { flex-wrap: nowrap; }
-  .table-felt:has(.claim-bar:not([hidden])) .river-mid-row { min-height: 42%; overflow: clip; }
 }
-@media (min-width: 560px) and (max-width: 959px) and (max-height: 550px) {
-  .wind-guide { padding-inline: 4px; gap: 5px; min-height: 38px; overflow-x: auto; }
-  .guide-bonuses { gap: 6px; }
-  .wind-bonus { column-gap: 3px; }
-  .table-meta-bar { overflow-x: auto; }
-  /* Reserve one side for the full hand on short landscape screens. */
-  .table-felt:has(.claim-bar:not([hidden])) { padding-right: 49%; }
-  .table-felt:has(.claim-bar:not([hidden])) .self-zone {
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
+  /* Leave the full left column for the four rivers, even before a claim. */
+  .table-felt { gap: 2px; }
+  .table-meta-bar { gap: 3px; }
+  .table-meta-bar .rule-tag { flex: 1; }
+  #openingInfo { display: none; }
+  .table-felt:has(.throw-stage[hidden]) { padding-right: 49%; }
+  .table-felt:has(.throw-stage[hidden]) .self-zone {
     position: absolute;
     right: 5px;
     width: calc(49% - 10px);
   }
-  .self-zone { bottom: 6px; }
-  .table-felt:has(.claim-bar:not([hidden])) .player-hand { flex-direction: column; }
-  .table-felt:has(.claim-bar:not([hidden])) .hand-row { display: flex; }
+  .self-zone { bottom: 6px; gap: 2px; }
+  .player-hand { min-height: 0; gap: 3px; padding: 6px 0 1px; }
+  .player-hand .tile-btn { height: min(52px, 12vh); }
+  .hand-actions .act-btn { min-height: 40px; }
+  .tile-preview-strip:empty { display: none; }
+  .seat-callout.pos-0 { top: 0; bottom: auto; }
+  .table-felt:has(.setup-bar:not([hidden])) .compass-hub { flex-direction: row; gap: 8px; max-width: 100%; }
+  .table-felt:has(.setup-bar:not([hidden])) .compass-wind { display: none; }
+}
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 360px) {
+  .self-zone .tile-preview-strip { display: none; }
+  .self-zone .mj-tile-sm { width: 17px; height: 23px; }
+  .self-zone .tile-btn { height: 34px; }
+  .hand-actions .act-btn { min-height: 34px; }
+}
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 390px) {
+  .table-mid { grid-template-columns: 50px minmax(0, 1fr) 50px; }
+  .seat-side .seat-back-count { font-size: .6rem; }
+  .seat-side .mj-tile-sm { width: 13px; height: 17px; }
+  .compass-wall, .compass-wind { display: none; }
+  .compass-hub { min-width: 34px; max-width: 40px; }
 }
 @media (max-width: 959px) and (max-height: 610px) {
   .claim-bar:has(.claim-btn:nth-of-type(4)) {
@@ -1701,11 +1669,33 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
     padding-inline: 3px;
     font-size: .78rem;
   }
-  .table-felt:has(.claim-bar:not([hidden])) .discard-pop {
-    flex-direction: row;
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 33px; height: 44px; }
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-label { display: none; }
+}
+@media (max-width: 959px) {
+  /* Hold the enlarged discard in the middle, clear of both rivers and the claim controls. */
+  .table-felt:has(.claim-bar:not([hidden])) .compass-hub:has(#discardPop:not([hidden])) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .table-felt:has(.claim-bar:not([hidden])) .compass-hub:has(#discardPop:not([hidden])) > :not(#discardPop) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .table-felt:has(.claim-bar:not([hidden])) #discardPop {
+    position: static;
+    transform: none;
     padding: 2px;
   }
-  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 33px; height: 44px; }
+}
+@media (max-height: 360px) and (max-width: 959px) {
+  .claim-bar { padding-block: 1px; }
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 27px; height: 36px; }
+  .table-felt:has(.claim-bar:not([hidden])) .center-arena { padding: 1px; gap: 1px; }
 }
 </style>
 </head>
@@ -1754,14 +1744,8 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
               </div>
             </div>
           </div>
-          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
-            <strong id="guideRound"></strong>
-            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
-            <span class="guide-condition" id="guideCap"></span>
-            <span id="guideBonuses" class="guide-bonuses"></span>
-          </button>
-          <!-- Compact Status Strip -->
           <div class="table-meta-bar">
+            <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden></button>
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
             <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">108 · 4-Fan Cap · Swap3</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">#1 · Wall 55</span>
@@ -1777,12 +1761,14 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="void-badge" id="seat2Void" hidden></span>
               <span class="won-badge" id="seat2Won" hidden></span>
+              <span class="seat-break" id="seat2Break" hidden></span>
               <span class="seat-score" id="seat2Score" dir="ltr">0</span>
             </div>
             <div class="seat-extras">
               <div class="seat-melds" id="seat2Melds"></div>
             </div>
             <div class="seat-backs" id="seat2Backs" aria-hidden="true"></div>
+            <span id="seat2BackCount" class="seat-back-count" aria-hidden="true"></span>
             <div id="seat2Callout" class="seat-callout pos-2" hidden aria-hidden="true"></div>
           </div>
 
@@ -1795,6 +1781,7 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="void-badge" id="seat1Void" hidden></span>
                 <span class="won-badge" id="seat1Won" hidden></span>
+                <span class="seat-break" id="seat1Break" hidden></span>
                 <span class="seat-score" id="seat1Score" dir="ltr">0</span>
               </div>
               <div class="seat-melds" id="seat1Melds"></div>
@@ -1813,11 +1800,11 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                   <div id="compassWall" class="compass-wall" dir="ltr">55</div>
                   <div id="compassWon" class="compass-streak">0/3</div>
                   <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+                  <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
                 </div>
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
               <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="South discards"></div>
-              <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-left" data-seat="3">
@@ -1827,6 +1814,7 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="void-badge" id="seat3Void" hidden></span>
                 <span class="won-badge" id="seat3Won" hidden></span>
+                <span class="seat-break" id="seat3Break" hidden></span>
                 <span class="seat-score" id="seat3Score" dir="ltr">0</span>
               </div>
               <div class="seat-melds" id="seat3Melds"></div>
@@ -1874,6 +1862,7 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="void-badge" id="seat0Void" hidden></span>
                 <span class="won-badge" id="seat0Won" hidden></span>
+                <span class="seat-break" id="seat0Break" hidden></span>
                 <span class="seat-score" id="seat0Score" dir="ltr">0</span>
               </div>
               <div id="selfMelds" class="seat-melds self-melds"></div>
@@ -1886,7 +1875,6 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
             <!-- Action Row -->
             <div class="hand-actions">
               <button id="mobUndoBtn" type="button" class="act-btn mob-only" aria-label="Undo">↶</button>
-              <button id="discardBtn" type="button" class="act-btn primary" data-text="discard">Discard</button>
               <button id="zimoBtn" type="button" class="act-btn win-btn" hidden data-text="zimo">Self-Draw</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kong</button>
               <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
@@ -2275,7 +2263,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v010';
+const RELEASE = 'v011';
 </script>
 <script>
 'use strict';
@@ -2390,7 +2378,7 @@ const messages = {
     "yourTurn": "Your turn",
     "seatTurn": "{name}’s turn",
     "waitingClaim": "Choose action",
-    "tapAgainToDiscard": "Tap again or press Discard",
+    "tapAgainToDiscard": "Tap the same tile again to discard",
     "alreadyWonWait": "Won & locked — watching remaining players.",
     "mustClearVoid": "Clear void suit first: {suit}",
     "roundComplete": "Bloody Battle Complete",
@@ -2532,7 +2520,7 @@ const messages = {
     "pz7Desc": "Drop 5s to aim for 2-Fan All Terminals (1/9 in every group).",
     "pz8Title": "8. Avoid Flower Pig",
     "pz8Desc": "Clear your last Dots void tile (8p) immediately to avoid the max-fan penalty.",
-    "helpPlay": "**How to play:** Tap a tile once to raise it and highlight matching discards, then tap again (or press **Discard**) to play. In **Swap-Three**, pick 3 tiles of the same suit. In **Dingque**, choose 1 void suit before playing. You may keep void tiles, but cannot win, pong or kong until cleared and risk a penalty at a draw. Advice prioritizes clearing them.",
+    "helpPlay": "**How to play:** Tap a tile once to raise it and highlight matching discards, then tap the same tile again to discard. In **Swap-Three**, pick 3 tiles of the same suit. In **Dingque**, choose 1 void suit before playing. You may keep void tiles, but cannot win, pong or kong until cleared and risk a penalty at a draw. Advice prioritizes clearing them.",
     "helpRules": "**Bloody Battle rules:** 108 pure suited tiles (no honors or flowers), **no Chi** (only Win / Pong / Kong). When someone wins they settle immediately and exit; play continues until **3 players win** or the **wall empties**. Kongs pay **Wind & Rain** instantly (direct 2×, add 1×/active, concealed 2×/active). On draw, **Flower Pigs** pay max-cap fan and **non-tenpai** pay tenpai max wait.",
     "helpUndo": "**Undo rule:** Against AI, **↶ Undo / ↷ Forward** is instant. Against humans, undo requires opponent consent.",
     "helpEval": "**Evaluation (◎):** Shows Swap-Three, Dingque, shanten, effective draws (ukeire), and **void-aware defense risk** strictly from public info and your own hand.",
@@ -2679,7 +2667,7 @@ const messages = {
     "yourTurn": "輪到你",
     "seatTurn": "輪到 {name}",
     "waitingClaim": "請選擇動作",
-    "tapAgainToDiscard": "再點一次或按「打出」",
+    "tapAgainToDiscard": "再點同一張出牌",
     "alreadyWonWait": "已胡牌鎖定，觀戰剩餘玩家血戰到底。",
     "mustClearVoid": "尚有定缺牌（{suit}），須先打缺才能胡牌",
     "roundComplete": "血戰結束",
@@ -2821,7 +2809,7 @@ const messages = {
     "pz7Desc": "打掉 5 條朝 2 番帶么九衝刺。",
     "pz8Title": "8. 避免流局花豬",
     "pz8Desc": "立即打掉最後一張定缺筒子（8 筒）免賠最大番。",
-    "helpPlay": "**基本操作：** 點一次手牌浮起並高亮牌河相同牌，再點一次或按「**打出**」出牌。開局若有**換三張**，請選同花色 3 張；**定缺**階段必選一門缺門花色。 可暫留缺門牌，但不能胡、碰或槓，流局有花豬風險。評估優先建議打缺。",
+    "helpPlay": "**基本操作：** 點一次手牌浮起並高亮牌河相同牌，再點同一張才會出牌，點別張可改選。開局若有**換三張**，請選同花色 3 張；**定缺**階段必選一門缺門花色。 可暫留缺門牌，但不能胡、碰或槓，流局有花豬風險。評估優先建議打缺。",
     "helpRules": "**血戰到底規則：** 108 張純花色（無字無花）、**不可吃牌**（只能碰／槓／胡）。一家胡牌立即結算鎖定退場，剩餘玩家繼續摸打直到**三家胡牌**或**牌牆摸完**。槓牌即時結算**刮風下雨**，流局執行**退稅、查花豬與查大叫**。",
     "helpUndo": "**悔棋規則：** 對 AI 可隨時無條件「**↶ 悔棋 │ ↷ 前進**」；真人對戰則須對方同意。",
     "helpEval": "**即時評估（◎）：** 嚴格僅依公開資訊與自身手牌，計算換三張、定缺推薦、向聽數、進張枚數與**對手定缺安張風險**。",
@@ -2968,7 +2956,7 @@ const messages = {
     "yourTurn": "轮到你",
     "seatTurn": "轮到 {name}",
     "waitingClaim": "请选择动作",
-    "tapAgainToDiscard": "再点一次或按“打出”",
+    "tapAgainToDiscard": "再点同一张出牌",
     "alreadyWonWait": "已胡牌锁定，观战剩余玩家血战到底。",
     "mustClearVoid": "尚有定缺牌（{suit}），须先打缺才能胡牌",
     "roundComplete": "血战结束",
@@ -3110,7 +3098,7 @@ const messages = {
     "pz7Desc": "打掉 5 条朝 2 番带么九冲刺。",
     "pz8Title": "8. 避免流局花猪",
     "pz8Desc": "立即打掉最后一张定缺筒子（8 筒）免赔最大番。",
-    "helpPlay": "**基本操作：** 点一次手牌浮起并高亮牌河相同牌，再点一次或按“**打出**”出牌。开局若有**换三张**，请选同花色 3 张；**定缺**阶段必选一门缺门花色。 可暂留缺门牌，但不能胡、碰或杠，流局有花猪风险。评估优先建议打缺。",
+    "helpPlay": "**基本操作：** 点一次手牌浮起并高亮牌河相同牌，再点同一张才会出牌，点别张可改选。开局若有**换三张**，请选同花色 3 张；**定缺**阶段必选一门缺门花色。 可暂留缺门牌，但不能胡、碰或杠，流局有花猪风险。评估优先建议打缺。",
     "helpRules": "**血战到底规则：** 108 张纯花色（无字无花）、**不可吃牌**（只能碰／杠／胡）。一家胡牌立即结算锁定退场，剩余玩家继续摸打直到**三家胡牌**或**牌墙摸完**。杠牌即时结算**刮风下雨**，流局执行**退税、查花猪与查大叫**。",
     "helpUndo": "**悔棋规则：** 对 AI 可随时无条件“**↶ 悔棋 │ ↷ 前进**”；真人对战则须对方同意。",
     "helpEval": "**实时评估（◎）：** 严格仅依公开信息与自身手牌，计算换三张、定缺推荐、向听数、进张枚数与**对手定缺安张风险**。",
@@ -7616,6 +7604,9 @@ for (const [code, labels] of Object.entries({
       const dealEl = $('seat' + rel + 'Dealer');
       const voidEl = $('seat' + rel + 'Void');
       const wonEl = $('seat' + rel + 'Won');
+      const marker = $('seat' + rel + 'Break');
+      marker.hidden = state.phase === 'opening' || state.opening?.side !== seat;
+      marker.textContent = marker.hidden ? '' : t('guideBreak');
       const scEl = $('seat' + rel + 'Score');
 
       if (nameEl) nameEl.textContent = seatDisplayName(seat);
@@ -7700,6 +7691,37 @@ for (const [code, labels] of Object.entries({
     renderActionsAndClaims();
     renderVisualOverlays();
     renderRoundResult();
+    if (!riverFrame) riverFrame = requestAnimationFrame(() => {
+      riverFrame = 0;
+      fitRivers();
+    });
+  }
+
+  // One scale for all four rivers. Top and bottom span the full width,
+  // while the two side stacks share their row with the compass.
+  let riverFrame = 0;
+  function fitRivers() {
+    const arena = document.querySelector('.center-arena');
+    if (!arena.clientHeight) return;
+    const hubHeight = arena.querySelector('.compass-hub').getBoundingClientRect().height;
+    const full = $('river0').getBoundingClientRect().width;
+    const side = Math.min($('river1').getBoundingClientRect().width, $('river3').getBoundingClientRect().width);
+    const box = getComputedStyle(arena);
+    const height = arena.clientHeight - 2 * (parseFloat(box.paddingTop) + parseFloat(box.rowGap)) - 1;
+    const gap = parseFloat(getComputedStyle($('river0')).columnGap);
+    const counts = [0, 1, 2, 3].map(i => $('river' + i).childElementCount);
+    const cap = innerWidth < 960 ? 26 : Math.min(42, Math.max(33, innerWidth * .0285));
+    let width = Math.floor(Math.min(cap, side));
+    function stack(n, space) {
+      const columns = Math.max(1, Math.floor((space + gap) / (width + gap)));
+      const rows = Math.ceil(n / columns);
+      return rows * (width * 4 / 3 + gap) - (rows ? gap : 0);
+    }
+    for (; width > 1; width--) {
+      const middle = Math.max(hubHeight, stack(Math.max(counts[1], counts[3]), side));
+      if (stack(counts[0], full) + middle + stack(counts[2], full) <= height) break;
+    }
+    arena.style.setProperty('--river-size', width + 'px');
   }
 
   function renderSetupBars() {
@@ -7872,7 +7894,6 @@ for (const [code, labels] of Object.entries({
     const canActSelf = Boolean(state && state.phase === 'playing' && state.turnPhase === 'discard' &&
       state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat) && !me.hasWon);
 
-    $('discardBtn').disabled = !canActSelf || selectedTileUid === null;
     $('clearSelBtn').disabled = selectedTileUid === null && swapDraft.length === 0;
 
     const selfActs = canActSelf ? C.getSelfActions(state, viewingSeat) : [];
@@ -9007,40 +9028,19 @@ for (const [code, labels] of Object.entries({
     const pos = t(spectator ? 'guidePositions' : 'guideSides').split('|')[rel];
     const title = zh ? '第' + state.handNumber + '手' : '#' + state.handNumber;
     const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
-    $('guideRound').textContent = title;
-    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
-    $('guideSide').textContent = wall;
-
-    const bonuses = $('guideBonuses');
+    guide.textContent = title;
     const cap = state.rules.fanCap ? t('capTag', { n: state.rules.fanCap }) : t('capNone');
-    $('guideCap').textContent = cap;
     const fan = zh ? '番' : 'F';
     const bonus = state.rules.zimoBonus;
     const draw = bonus === 'fan' ? '+1' + fan : bonus === 'base' ? (zh ? '+1底' : t('zimoBase')) : '+0';
     const labels = [[t('guideRoot'), '+1' + fan], [t('guideDraw'), draw]];
-    const key = JSON.stringify(labels);
-    if (bonuses.dataset.key !== key) {
-      bonuses.dataset.key = key;
-      bonuses.replaceChildren();
-      for (const [name, amount] of labels) {
-        const group = document.createElement('span');
-        group.className = 'wind-bonus';
-        const caption = document.createElement('span');
-        caption.textContent = name;
-        const value = document.createElement('strong');
-        value.dir = 'ltr';
-        value.textContent = amount;
-        group.append(caption, value);
-        bonuses.append(group);
-      }
-    }
     const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
     const info = labels.map(pair => pair.join(' ')).join(' · ');
-    guide.title = title + ' · ' + breakInfo + '\n' + cap + ' · ' + info;
-    if (zh) guide.title += getActiveLang() === 'zh-TW'
+    guide.dataset.details = title + ' · ' + breakInfo + '\n' + cap + ' · ' + info;
+    if (zh) guide.dataset.details += getActiveLang() === 'zh-TW'
       ? '\n四張同牌算一根，龍七對已包含第一根。'
       : '\n四张同牌算一根，龙七对已包含第一根。';
-    guide.setAttribute('aria-label', guide.title);
+    guide.setAttribute('aria-label', guide.dataset.details);
   }
 
   function renderOpening() {
@@ -9089,6 +9089,9 @@ for (const [code, labels] of Object.entries({
 
   function bindTablePoints() {
     bindOpening();
+    const riverObserver = new ResizeObserver(fitRivers);
+    riverObserver.observe(document.querySelector('.center-arena'));
+    riverObserver.observe(document.querySelector('.compass-hub'));
     $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
     const changed = () => {
       updatePointPreview();
@@ -9124,7 +9127,7 @@ for (const [code, labels] of Object.entries({
 
   function showPointDetails(rules) {
     const guide = $('windGuide');
-    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    const summary = guide.hidden ? '' : guide.dataset.details + '\n\n';
     $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
@@ -9188,10 +9191,6 @@ for (const [code, labels] of Object.entries({
       });
     }
 
-    $('discardBtn').addEventListener('click', () => {
-      if (selectedTileUid === null) { showToast(t('selectFirst')); return; }
-      performHumanDiscard(selectedTileUid);
-    });
     $('zimoBtn').addEventListener('click', () => {
       if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
       if (isP2PGuest()) {
@@ -9350,6 +9349,9 @@ for (const [code, labels] of Object.entries({
       try {
         const loaded = C.importRecordText($('ioTextarea').value);
         controllerEpoch++; clearAiTimer(); state = loaded; state.controllerEpoch = controllerEpoch; selectedTileUid = null; swapDraft = [];
+        // Never carry the previous discard overlay into an imported position.
+        lastVisualRoundKey = '';
+        syncVisualCuesFromState();
         $('ioStatus').textContent = t('ioLoaded'); renderAll(); $('ioDialog').close();
       } catch (err) { $('ioStatus').textContent = t('ioError') + ' ' + err.message; }
     });

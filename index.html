@@ -74,14 +74,8 @@
               </div>
             </div>
           </div>
-          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
-            <strong id="guideRound"></strong>
-            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
-            <span class="guide-condition" id="guideCap"></span>
-            <span id="guideBonuses" class="guide-bonuses"></span>
-          </button>
-          <!-- Compact Status Strip -->
           <div class="table-meta-bar">
+            <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden></button>
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
             <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">108 · 4-Fan Cap · Swap3</button>
             <span id="wallMeta" class="wall-meta" dir="ltr">#1 · Wall 55</span>
@@ -97,12 +91,14 @@
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="void-badge" id="seat2Void" hidden></span>
               <span class="won-badge" id="seat2Won" hidden></span>
+              <span class="seat-break" id="seat2Break" hidden></span>
               <span class="seat-score" id="seat2Score" dir="ltr">0</span>
             </div>
             <div class="seat-extras">
               <div class="seat-melds" id="seat2Melds"></div>
             </div>
             <div class="seat-backs" id="seat2Backs" aria-hidden="true"></div>
+            <span id="seat2BackCount" class="seat-back-count" aria-hidden="true"></span>
             <div id="seat2Callout" class="seat-callout pos-2" hidden aria-hidden="true"></div>
           </div>
 
@@ -115,6 +111,7 @@
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="void-badge" id="seat1Void" hidden></span>
                 <span class="won-badge" id="seat1Won" hidden></span>
+                <span class="seat-break" id="seat1Break" hidden></span>
                 <span class="seat-score" id="seat1Score" dir="ltr">0</span>
               </div>
               <div class="seat-melds" id="seat1Melds"></div>
@@ -133,11 +130,11 @@
                   <div id="compassWall" class="compass-wall" dir="ltr">55</div>
                   <div id="compassWon" class="compass-streak">0/3</div>
                   <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+                  <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
                 </div>
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
               <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="South discards"></div>
-              <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-left" data-seat="3">
@@ -147,6 +144,7 @@
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="void-badge" id="seat3Void" hidden></span>
                 <span class="won-badge" id="seat3Won" hidden></span>
+                <span class="seat-break" id="seat3Break" hidden></span>
                 <span class="seat-score" id="seat3Score" dir="ltr">0</span>
               </div>
               <div class="seat-melds" id="seat3Melds"></div>
@@ -194,6 +192,7 @@
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="void-badge" id="seat0Void" hidden></span>
                 <span class="won-badge" id="seat0Won" hidden></span>
+                <span class="seat-break" id="seat0Break" hidden></span>
                 <span class="seat-score" id="seat0Score" dir="ltr">0</span>
               </div>
               <div id="selfMelds" class="seat-melds self-melds"></div>
@@ -206,7 +205,6 @@
             <!-- Action Row -->
             <div class="hand-actions">
               <button id="mobUndoBtn" type="button" class="act-btn mob-only" aria-label="Undo">↶</button>
-              <button id="discardBtn" type="button" class="act-btn primary" data-text="discard">Discard</button>
               <button id="zimoBtn" type="button" class="act-btn win-btn" hidden data-text="zimo">Self-Draw</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kong</button>
               <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
