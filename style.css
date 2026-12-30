@@ -497,6 +497,7 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
   flex: 0 0 auto;
   transition: transform 0.12s, outline 0.12s;
 }
+.river-tile.last-discard:not(.claimed) { z-index: 15; }
 .river-tile.last-discard { outline: 2px solid #59c983; border-radius: 3px; }
 .river-tile.ron-tile {
   opacity: 0.68;
@@ -542,7 +543,7 @@ html[data-felt="linen"] .river-tile.claimed {
 }
 .discard-pop {
   position: absolute;
-  z-index: 14;
+  z-index: 16; /* Above melds and the last river tile, below claim controls. */
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -565,7 +566,7 @@ html[data-felt="linen"] .river-tile.claimed {
 
 .seat-callout {
   position: absolute;
-  z-index: 16;
+  z-index: 14;
   pointer-events: none;
   display: inline-flex;
   align-items: center;

@@ -511,6 +511,7 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
   flex: 0 0 auto;
   transition: transform 0.12s, outline 0.12s;
 }
+.river-tile.last-discard:not(.claimed) { z-index: 15; }
 .river-tile.last-discard { outline: 2px solid #59c983; border-radius: 3px; }
 .river-tile.ron-tile {
   opacity: 0.68;
@@ -556,7 +557,7 @@ html[data-felt="linen"] .river-tile.claimed {
 }
 .discard-pop {
   position: absolute;
-  z-index: 14;
+  z-index: 16; /* Above melds and the last river tile, below claim controls. */
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -579,7 +580,7 @@ html[data-felt="linen"] .river-tile.claimed {
 
 .seat-callout {
   position: absolute;
-  z-index: 16;
+  z-index: 14;
   pointer-events: none;
   display: inline-flex;
   align-items: center;
@@ -2263,7 +2264,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v011';
+const RELEASE = 'v012';
 </script>
 <script>
 'use strict';
@@ -7467,6 +7468,9 @@ for (const [code, labels] of Object.entries({
     for (const ev of newEvents) {
       if (!ev || !ev.type) continue;
       if (ev.type === 'discard') {
+        // A rapid discard ends the previous meld preview, not the exposed meld.
+        if (activeCallout?.meld) activeCallout = null;
+        freshMeldRef = null;
         activeDiscardPop = { seat: ev.seat, uid: ev.uid, tileType: T.tileType(ev.uid), at: now };
         lastActionWasMeld = false;
         changed = true;

@@ -578,6 +578,9 @@
     for (const ev of newEvents) {
       if (!ev || !ev.type) continue;
       if (ev.type === 'discard') {
+        // A rapid discard ends the previous meld preview, not the exposed meld.
+        if (activeCallout?.meld) activeCallout = null;
+        freshMeldRef = null;
         activeDiscardPop = { seat: ev.seat, uid: ev.uid, tileType: T.tileType(ev.uid), at: now };
         lastActionWasMeld = false;
         changed = true;

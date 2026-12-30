@@ -61,6 +61,32 @@ function inspectTable() {
   };
 }
 
+// Inspect paint order, including overlays that normally ignore pointer events.
+function inspectDiscard() {
+  const pop = document.querySelector('#discardPop:not([hidden])');
+  const face = pop?.querySelector('.discard-pop-tile');
+  if (!face) return 'No enlarged discard';
+  const badge = document.querySelector('#seat0Callout');
+  const probe = document.createElement('style');
+  probe.textContent = '.discard-pop, .seat-callout { pointer-events: auto !important; }';
+  document.head.append(probe);
+  try {
+    const r = face.getBoundingClientRect();
+    for (const x of [.1,.5,.9]) for (const y of [.1,.5,.9]) {
+      const px = r.left + r.width*x, py = r.top + r.height*y;
+      const top = document.elementFromPoint(px,py);
+      if (!pop.contains(top)) return 'Covered at '+px+','+py+' by '+(top?.outerHTML.slice(0,120) ?? 'outside');
+    }
+    if (!badge.hidden && badge.querySelector('.callout-meld')) return 'Stale meld after discard';
+    if (+getComputedStyle(pop).zIndex <= +getComputedStyle(badge).zIndex) return 'Meld above discard';
+    if (!document.querySelector('#selfMelds .meld-group')) return 'Missing permanent meld';
+    if (document.querySelector('#selfMelds .meld-fresh')) return 'Stale meld highlight';
+    return 'visible';
+  } finally {
+    probe.remove();
+  }
+}
+
 export async function checkTable({url, openTab, watchErrors}) {
   for (const offline of [false,true]) {
     const page = offline ? pathToFileURL(resolve('offline.html')).href : url;
@@ -113,7 +139,18 @@ export async function checkTable({url, openTab, watchErrors}) {
         assert.equal(await c.eval("document.querySelector('#selfMelds .meld-group')?.dataset.meldType ?? null"),
           meldType===null ? null : String(meldType));
         assert.equal(await c.eval("document.querySelector('#claimBar').hidden"),true);
-        if (action === 'pass') {
+        if (action !== 'pass') {
+          // Discard before the previous chi/pong animation would normally finish.
+          const hand = '#playerHand .tile-btn';
+          const points = await check(hand,s.handCount);
+          const pick = await c.eval(`[...document.querySelectorAll('#playerHand .tile-btn')].findIndex(b =>
+            !b.disabled && (!document.querySelector('#playerHand .void-tile') || b.matches('.void-tile')))`);
+          assert.ok(pick >= 0);
+          await tap(points[pick][4]);
+          await tap((await check(hand+'.selected',1))[0][4]);
+          const visible = await c.eval(`(${inspectDiscard})()`);
+          assert.equal(visible,'visible',tag+' '+action+' '+visible);
+        } else {
           const hand = '#playerHand .tile-btn';
           const points = await check(hand,s.handCount);
           // Two copies of the same tile have different physical IDs. Changing copies only reselects.
