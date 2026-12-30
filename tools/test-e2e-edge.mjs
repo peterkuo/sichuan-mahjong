@@ -209,7 +209,12 @@ try {
     });
   }
 
-  if (process.argv.includes('--rivers')) {
+  if (process.argv.includes('--wins')) {
+    const { checkWins } = await import('./test-wins.mjs');
+    await checkWins({ url, openTab, watchErrors });
+    assert.deepEqual(errors, []);
+    console.log('PASS winning tiles, sources, multiple winners and offline results');
+  } else if (process.argv.includes('--rivers')) {
     const { checkTable } = await import('./test-rivers.mjs');
     await checkTable({ url, openTab, watchErrors });
     assert.deepEqual(errors, []);

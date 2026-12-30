@@ -1073,10 +1073,67 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .showdown-hands { display: flex; flex-direction: column; gap: 7px; }
 .sd-row { padding: 7px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
 .sd-head { font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; }
+/* A single winning tile connects the source to all winners of that discard. */
+.winning-plays:not([hidden]) { display: grid; gap: 6px; flex: none; }
+.winning-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(3px, 1vw, 12px);
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: #173b31;
+  color: #fffaf0;
+  border: 1px solid #477260;
+}
+.winning-play.self-draw {
+  grid-template-columns: auto minmax(0, max-content);
+  justify-content: center;
+  column-gap: 20px;
+}
+.win-source, .win-target, .win-face {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.win-role {
+  background: #b7f0c7;
+  color: #123d2c;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 800;
+  font-size: .88rem;
+}
+.win-source .win-role { background: #ffd1c4; color: #7e2618; }
+.win-seat { font-size: clamp(.97rem, 2vw, 1.24rem); line-height: 1.25; }
+.win-arrow { color: #ffdb83; font-size: clamp(1rem, 3vw, 1.6rem); }
+.win-picture {
+  display: block;
+  width: clamp(46px, 8vw, 62px);
+  aspect-ratio: 3 / 4;
+  border-radius: 7px;
+  outline: 2px solid #ffcf62;
+  box-shadow: 0 2px 9px #0005;
+}
+.win-picture svg { display: block; width: 100%; height: 100%; }
+.win-name { color: #ffdf8c; font-size: .96rem; }
+.sd-tiles .winning-tile {
+  margin-inline-start: 8px;
+  outline: 3px solid #e9a11d;
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+@media (max-width: 480px) {
+  .winning-play { padding: 8px 4px; }
+  .win-role { font-size: .78rem; padding: 2px 5px; }
+  .win-seat { font-size: .91rem; }
+}
 .sd-tiles { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 .sd-tiles .meld-group { margin-right: 4px; gap: 2px; padding: 2px 3px; }
 .sd-tiles .mj-tile-sm { width: clamp(32px, 4.0vw, 52px); height: auto; aspect-ratio: 3 / 4; }
-.sd-tiles .ron-win-tile { margin-left: 5px; outline: 2px solid #b83227; border-radius: 3px; }
 @media (max-width: 959px) {
   .result-card { max-width: 100%; max-height: 96%; padding: 12px 10px; }
   .sd-tiles .mj-tile-sm { width: clamp(32px, 9.2vw, 40px); }
@@ -1888,6 +1945,7 @@ html[data-felt="linen"] .wind-guide { color: #794700; }
             <div class="result-card">
               <button id="resultDismissBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
+              <div id="winningPlays" class="winning-plays" hidden></div>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
               <div id="resultBreakdown" class="result-breakdown"></div>
@@ -2264,7 +2322,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v012';
+const RELEASE = 'v013';
 </script>
 <script>
 'use strict';
@@ -3327,6 +3385,26 @@ for (const [code, labels] of Object.entries({
   d.guideSides = labels[4] || '↓|→|↑|←';
   d.guidePositions = labels[5] || d.guideSides;
 }
+
+// Round result source labels.
+Object.assign(messages["en"], {"winDiscarder":"Discarded by"});
+Object.assign(messages["zh-TW"], {"winDiscarder":"放槍"});
+Object.assign(messages["zh-CN"], {"winDiscarder":"放铳"});
+Object.assign(messages["ja"], {"winDiscarder":"放銃"});
+Object.assign(messages["ko"], {"winDiscarder":"방총"});
+Object.assign(messages["es"], {"winDiscarder":"Descartó"});
+Object.assign(messages["pt"], {"winDiscarder":"Descartou"});
+Object.assign(messages["fr"], {"winDiscarder":"Défausse"});
+Object.assign(messages["de"], {"winDiscarder":"Abwurf"});
+Object.assign(messages["it"], {"winDiscarder":"Scarto di"});
+Object.assign(messages["ru"], {"winDiscarder":"Сброс"});
+Object.assign(messages["tr"], {"winDiscarder":"Atan"});
+Object.assign(messages["ar"], {"winDiscarder":"رمى البلاطة"});
+Object.assign(messages["hi"], {"winDiscarder":"फेंकने वाला"});
+Object.assign(messages["bn"], {"winDiscarder":"যিনি ফেলেছেন"});
+Object.assign(messages["id"], {"winDiscarder":"Pembuang"});
+Object.assign(messages["vi"], {"winDiscarder":"Đánh ra"});
+Object.assign(messages["th"], {"winDiscarder":"ผู้ทิ้งไพ่"});
 </script>
 <script>
 /*
@@ -8042,8 +8120,12 @@ for (const [code, labels] of Object.entries({
           const payStr = totalPay > 0 ? ' (+' + totalPay + ')' : '';
           return '<li>' + who + t('kong_' + ev.type) + ' ' + shortTileLabel(ev.tileType) + payStr + '</li>';
         }
-        if (ev.type === 'zimo') return '<li>' + who + t('zimo') + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
-        if (ev.type === 'ron') return '<li>' + who + t('hu') + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
+        if (ev.type === 'zimo' || ev.type === 'ron') {
+          const tile = Number.isInteger(ev.uid) ? '<b>' + shortTileLabel(T.tileType(ev.uid)) + '</b>' : '';
+          const source = ev.type === 'ron' && Number.isInteger(ev.from) ? seatDisplayName(ev.from) + ' → ' : '';
+          const action = t(ev.type === 'zimo' ? 'zimo' : 'hu');
+          return '<li>' + source + tile + (tile ? ' · ' : '') + who + action + ' ' + t('fanCount', { n: ev.fan }) + ' (+' + ev.pay + ')</li>';
+        }
         if (ev.type === 'draw_game') {
           const items = ['<li>' + t('drawGame') + '</li>'];
           const audit = ev.refunds || ev.flowerPigTransfers || ev.daJiaoTransfers ? ev : (state.drawAudit || {});
@@ -8168,6 +8250,67 @@ for (const [code, labels] of Object.entries({
       '</strong><div class="tai-tags">' + tags + '</div></div>';
   }
 
+  // Use the recorded physical tile, including UID 0. A sorted hand cannot tell us what was drawn.
+  function renderWinningPlays(res) {
+    const box = $('winningPlays');
+    box.replaceChildren();
+    const bySeat = new Map();
+    const plays = new Map();
+    for (const w of res.winEvents || []) {
+      const uid = w.winUid;
+      if (!Number.isInteger(uid) || uid < 0 || uid >= 108) continue;
+      const self = w.type === 'zimo';
+      const from = self ? null : w.fromSeat;
+      if (!self && !state.players[from]) continue;
+      bySeat.set(w.seat, uid);
+      // One physical discard may be claimed by several players.
+      if (!plays.has(uid)) plays.set(uid, { from, winners: [] });
+      plays.get(uid).winners.push(w);
+    }
+    box.hidden = plays.size === 0;
+    for (const [uid, { from, winners }] of plays) {
+      const self = from === null;
+      const robbed = !self && (state.log?.some(e => e.uid === uid && e.seat === from && e.type === 'kakan_try') ||
+        winners.some(w => w.items.some(item => item.key === 'qianggang')));
+      const row = document.createElement('div');
+      row.className = 'winning-play' + (self ? ' self-draw' : '');
+      row.dataset.uid = uid;
+      const add = (parent, tag, cls, text) => {
+        const el = document.createElement(tag);
+        el.className = cls;
+        if (text != null) el.textContent = text;
+        parent.append(el);
+        return el;
+      };
+      const arrow = () => add(row, 'span', 'win-arrow', document.documentElement.dir === 'rtl' ? '←' : '→').setAttribute('aria-hidden', 'true');
+      let action = self ? t('zimo') : t('hu');
+      if (robbed) action = t('fan_qianggang');
+      if (!self) {
+        const source = add(row, 'div', 'win-source');
+        add(source, 'span', 'win-role', robbed ? t('kong') : t('winDiscarder'));
+        add(source, 'strong', 'win-seat', seatDisplayName(from));
+        arrow();
+      }
+      const tile = add(row, 'div', 'win-face');
+      add(tile, 'span', 'win-picture').innerHTML = T.renderTileSvg(uid, { showIndex: prefs.showIndex });
+      add(tile, 'b', 'win-name', shortTileLabel(T.tileType(uid)));
+      if (!self) arrow();
+      const target = add(row, 'div', 'win-target');
+      add(target, 'span', 'win-role', action);
+      for (const w of winners) add(target, 'strong', 'win-seat', '#' + w.order + ' ' + seatDisplayName(w.seat));
+      box.append(row);
+    }
+    return bySeat;
+  }
+
+  function showdownTiles(pl, uid) {
+    const show = u => T.renderTileSvg(u, { showIndex: prefs.showIndex });
+    const rest = pl.hand.filter(u => u !== uid);
+    const tiles = rest.map(u => '<span class="mj-tile-sm">' + show(u) + '</span>').join('');
+    return uid == null ? tiles : tiles + '<span class="mj-tile-sm winning-tile">' + show(uid) + '</span>';
+  }
+
+  let lastShownResult = null;
   function renderRoundResult() {
     const ov = $('roundResult');
     if (!state || state.phase !== 'ended' || !state.result || resultDismissed) {
@@ -8176,6 +8319,11 @@ for (const [code, labels] of Object.entries({
     }
     ov.hidden = false;
     const res = state.result;
+    const wins = renderWinningPlays(res);
+    if (lastShownResult !== res) {
+      ov.querySelector('.result-card').scrollTop = 0;
+      lastShownResult = res;
+    }
     $('resultHeadline').textContent = res.type === 'draw' ? t('drawGame') : t('roundComplete');
     $('resultSub').textContent = t('winnersSummary', { count: res.winEvents.length, gangs: res.gangEvents.length });
 
@@ -8219,14 +8367,11 @@ for (const [code, labels] of Object.entries({
     $('showdownHands').innerHTML = [0, 1, 2, 3].map(s => {
       const pl = state.players[s];
       const meldsHtml = pl.melds.map(renderMeldHtml).join('');
-      const handHtml = pl.hand.map(u => '<span class="mj-tile-sm">' + T.renderTileSvg(u, { showIndex: prefs.showIndex }) + '</span>').join('');
-      const ronTileHtml = (pl.hasWon && pl.winResult && pl.winResult.type === 'ron')
-        ? '<span class="mj-tile-sm ron-win-tile">' + T.renderTileSvg(pl.winResult.winUid, { showIndex: prefs.showIndex }) + '</span>'
-        : '';
+      const handHtml = showdownTiles(pl, wins.get(s));
       return '<div class="sd-row"><div class="sd-head">' + seatDisplayName(s) +
         (pl.voidSuit >= 0 ? ' · ' + t('voidMark', { suit: suitName(pl.voidSuit) }) : '') +
         (pl.hasWon ? ' · ' + t('wonMark', { n: pl.winOrder, fan: pl.winResult.cappedFan }) : '') +
-        '</div><div class="sd-tiles">' + meldsHtml + handHtml + ronTileHtml + '</div></div>';
+        '</div><div class="sd-tiles">' + meldsHtml + handHtml + '</div></div>';
     }).join('');
   }
 

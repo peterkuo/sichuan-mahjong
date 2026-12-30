@@ -1059,10 +1059,67 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .showdown-hands { display: flex; flex-direction: column; gap: 7px; }
 .sd-row { padding: 7px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
 .sd-head { font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; }
+/* A single winning tile connects the source to all winners of that discard. */
+.winning-plays:not([hidden]) { display: grid; gap: 6px; flex: none; }
+.winning-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(3px, 1vw, 12px);
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: #173b31;
+  color: #fffaf0;
+  border: 1px solid #477260;
+}
+.winning-play.self-draw {
+  grid-template-columns: auto minmax(0, max-content);
+  justify-content: center;
+  column-gap: 20px;
+}
+.win-source, .win-target, .win-face {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.win-role {
+  background: #b7f0c7;
+  color: #123d2c;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 800;
+  font-size: .88rem;
+}
+.win-source .win-role { background: #ffd1c4; color: #7e2618; }
+.win-seat { font-size: clamp(.97rem, 2vw, 1.24rem); line-height: 1.25; }
+.win-arrow { color: #ffdb83; font-size: clamp(1rem, 3vw, 1.6rem); }
+.win-picture {
+  display: block;
+  width: clamp(46px, 8vw, 62px);
+  aspect-ratio: 3 / 4;
+  border-radius: 7px;
+  outline: 2px solid #ffcf62;
+  box-shadow: 0 2px 9px #0005;
+}
+.win-picture svg { display: block; width: 100%; height: 100%; }
+.win-name { color: #ffdf8c; font-size: .96rem; }
+.sd-tiles .winning-tile {
+  margin-inline-start: 8px;
+  outline: 3px solid #e9a11d;
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+@media (max-width: 480px) {
+  .winning-play { padding: 8px 4px; }
+  .win-role { font-size: .78rem; padding: 2px 5px; }
+  .win-seat { font-size: .91rem; }
+}
 .sd-tiles { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 .sd-tiles .meld-group { margin-right: 4px; gap: 2px; padding: 2px 3px; }
 .sd-tiles .mj-tile-sm { width: clamp(32px, 4.0vw, 52px); height: auto; aspect-ratio: 3 / 4; }
-.sd-tiles .ron-win-tile { margin-left: 5px; outline: 2px solid #b83227; border-radius: 3px; }
 @media (max-width: 959px) {
   .result-card { max-width: 100%; max-height: 96%; padding: 12px 10px; }
   .sd-tiles .mj-tile-sm { width: clamp(32px, 9.2vw, 40px); }

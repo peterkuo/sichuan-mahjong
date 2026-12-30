@@ -1058,3 +1058,23 @@ for (const [code, labels] of Object.entries({
   d.guideSides = labels[4] || '↓|→|↑|←';
   d.guidePositions = labels[5] || d.guideSides;
 }
+
+// Round result source labels.
+Object.assign(messages["en"], {"winDiscarder":"Discarded by"});
+Object.assign(messages["zh-TW"], {"winDiscarder":"放槍"});
+Object.assign(messages["zh-CN"], {"winDiscarder":"放铳"});
+Object.assign(messages["ja"], {"winDiscarder":"放銃"});
+Object.assign(messages["ko"], {"winDiscarder":"방총"});
+Object.assign(messages["es"], {"winDiscarder":"Descartó"});
+Object.assign(messages["pt"], {"winDiscarder":"Descartou"});
+Object.assign(messages["fr"], {"winDiscarder":"Défausse"});
+Object.assign(messages["de"], {"winDiscarder":"Abwurf"});
+Object.assign(messages["it"], {"winDiscarder":"Scarto di"});
+Object.assign(messages["ru"], {"winDiscarder":"Сброс"});
+Object.assign(messages["tr"], {"winDiscarder":"Atan"});
+Object.assign(messages["ar"], {"winDiscarder":"رمى البلاطة"});
+Object.assign(messages["hi"], {"winDiscarder":"फेंकने वाला"});
+Object.assign(messages["bn"], {"winDiscarder":"যিনি ফেলেছেন"});
+Object.assign(messages["id"], {"winDiscarder":"Pembuang"});
+Object.assign(messages["vi"], {"winDiscarder":"Đánh ra"});
+Object.assign(messages["th"], {"winDiscarder":"ผู้ทิ้งไพ่"});
